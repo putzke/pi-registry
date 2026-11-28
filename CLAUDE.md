@@ -490,6 +490,32 @@ report on pace whose contract-window date had passed). Now, next to
   Log each meeting as an Event too (Partnering / Progress meeting) for dates.
   Guarded by `test/tests/118-partnering-meeting-types.test.js`.
 
+### Deliverables that run during Design or Construction (DEV, Nov 2026, Jeff)
+PIN 23317 is in design now and goes to construction in April 2027. On LIVE the
+Precon date is the pre-construction meeting, set a couple of weeks BEFORE the
+Start date, and recurring items paced from it. **A design period exists only
+when the Precon date falls AFTER the Start date** (`_projHasDesignPeriod`) —
+Design = start → the day before precon, Construction = precon → end. No LIVE
+project had one (checked 2026-11-28), so nothing existing changes.
+- `sql/2026-11-28_deliverable_runs_during.sql`: `pi_deliverables.runs_during`
+  ('design' | 'construction' | null = whole project; in `NULL_CLEARS_FIELDS`;
+  gated by `window._delRunsCol`). Applied to DEV; paste on LIVE at release.
+- `_delPeriod` / `_delPace` (next to `_delPastDue`): an item paces from the
+  start of its period and isn't counted past its end; before it starts, Next
+  due reads "Starts with construction". Whole-project items on a two-period
+  project pace from the Start date; on any other project the old rule
+  (precon, else start) holds whatever the tag.
+- Only on a two-period project: the **Runs during** column (`_delRunsTagHTML`),
+  two period bars above the stat tiles (`_delPeriodBarsHTML`; whole-project
+  items count in the overall % only), and the choice in the deliverable dialog
+  (`_delRunsFieldHTML`, redrawn when the dialog's project changes).
+- **The Precon date is always shown and kept** in the project dialog (it was
+  hidden and wiped unless the phase was Precon / Construction / Closeout).
+- **Report at a glance** names every phase the period ran through, from
+  `phaseHistory` (`_phasesInPeriod` / `_glancePhaseText`): "during the Design
+  and Construction phases".
+- Guarded by `test/tests/141-deliverable-periods.test.js` (fails on the old code).
+
 ### NEPA checklist: compact panel, editable dates, In progress, N/A (DEV, Nov 2026, Jeff)
 Designed with Jeff on the canvas mockup (Nov 22). `_nepaPanelHTML(proj)` (block
 `// ── NEPA CHECKLIST` before `renderDelAll`) replaced the long grouped list on

@@ -1330,7 +1330,7 @@ const SB_TO_INT = {
     id:'id', projectId:'project_id', title:'title', type:'deliverable_type', scopeType:'scope_type',
     status:'status', progress:'progress', contractedQty:'contracted_qty', deliveredCount:'delivered_count',
     freq:'freq', milestoneStart:'milestone_start', milestoneEnd:'milestone_end',
-    dueDate:'due_date', distList:'dist_list', notes:'notes'
+    dueDate:'due_date', distList:'dist_list', notes:'notes', runsDuring:'runs_during'
   },
   pi_meetings: {
     id:'id', projectId:'project_id', title:'title', date:'meeting_date',
@@ -1610,6 +1610,8 @@ function toSB(table, obj) {
   if (sbTable === 'pi_team_members' && !window._teamHotEmailCol) delete result.hotline_email;
   // And for sql/2026-10-11_followup_resolution_note.sql's column.
   if (sbTable === 'pi_interactions' && !window._fuResCol) delete result.follow_up_resolution;
+  // sql/2026-11-28_deliverable_runs_during.sql's column, the same gate.
+  if (sbTable === 'pi_deliverables' && !window._delRunsCol) delete result.runs_during;
   // And for sql/2026-10-12_hotlines.sql's thread link.
   if (sbTable === 'pi_interactions' && !window._relCol) delete result.related_to;
   return result;
@@ -1617,7 +1619,7 @@ function toSB(table, obj) {
 
 // Columns where a null the caller sends means "clear it": a hotline's or menu
 // option's ring/hours override set back to "use the default".
-const NULL_CLEARS_FIELDS = new Set(['campaign_id','delivery','reach','ring_mode','ring_seconds','hours_start','hours_end','hours_days',
+const NULL_CLEARS_FIELDS = new Set(['runs_during','campaign_id','delivery','reach','ring_mode','ring_seconds','hours_start','hours_end','hours_days',
   'menu_audio_path','menu_audio_for','spanish_menu_audio_path','spanish_menu_audio_for',
   'voicemail_audio_path','spanish_voicemail_audio_path']);
 
@@ -1647,6 +1649,7 @@ function fromSB(table, row) {
   if (sbTable === 'pi_projects' && row && row.website_url !== undefined) window._webCols = true;
   if (sbTable === 'pi_projects' && !Array.isArray(result.websiteReadings)) result.websiteReadings = [];
   if (sbTable === 'pi_interactions' && row && row.follow_up_resolution !== undefined) window._fuResCol = true;
+  if (sbTable === 'pi_deliverables' && row && row.runs_during !== undefined) window._delRunsCol = true;
   if (sbTable === 'pi_interactions' && row && row.related_to !== undefined) window._relCol = true;
   if (sbTable === 'pi_team_members') {
     if (row && row.show_on_portal !== undefined) window._teamPortalCol = true;
@@ -6645,6 +6648,7 @@ function renderDelScope(pF){
           <div class="pbar" title="${anyOver?'Over scope':''}" style="width:80px"><div class="pfill ${anyOver?'amber':pct===100?'green':''}" style="width:${pct}%"></div></div>
         </div>
       </div>
+      ${_delPeriodBarsHTML(dels, proj)}
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <div class="scope-stat"><b style="color:var(--sky-lt)">${total}</b><span style="font-size:12px;color:var(--slate)">deliverables</span></div>
         <div class="scope-stat"><b style="color:var(--green)">${done}</b><span style="font-size:12px;color:var(--slate)">complete</span></div>
@@ -6655,7 +6659,7 @@ function renderDelScope(pF){
       </div>
       ${dels.length===0?`<div style="text-align:center;padding:12px;color:var(--fog);font-size:13px">No deliverables yet. <button class="btn btn-sm btn-primary" style="margin-left:8px" onclick="openTplApply('${proj.id}')">Apply template</button></div>`:`
       <div style="overflow-x:auto"><table class="dtable">
-        <thead><tr><th>Type</th><th>Scope</th><th style="width:60px;text-align:center">Contr.</th><th style="width:100px">Delivered</th><th style="width:80px">Status</th><th>Milestone / freq</th><th style="width:80px">Due date</th><th style="width:90px">Next due</th><th style="width:110px">Distribution</th><th style="width:60px"></th></tr></thead>
+        <thead><tr><th>Type</th><th>Scope</th>${_projHasDesignPeriod(proj)?'<th>Runs during</th>':''}<th style="width:60px;text-align:center">Contr.</th><th style="width:100px">Delivered</th><th style="width:80px">Status</th><th>Milestone / freq</th><th style="width:80px">Due date</th><th style="width:90px">Next due</th><th style="width:110px">Distribution</th><th style="width:60px"></th></tr></thead>
         <tbody>${dels.map(d=>{
           const rawPct2=d.contractedQty>0?Math.round((d.deliveredCount||0)/d.contractedQty*100):d.progress;
           const pct2=Math.min(rawPct2,100);
@@ -6672,6 +6676,10 @@ function renderDelScope(pF){
               var _p=_delPace(d,proj);
               if(_p&&_p.done){
                 _paceHTML='<span style="font-size:11px;color:var(--green)">Done</span>';
+              } else if(_p&&_p.notYet){
+                var _nf=_p.next.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+                _paceHTML='<div style="font-size:11px;color:var(--slate)">'+_nf+'</div>'
+                  +'<div style="font-size:10px;color:var(--slate)">Starts with '+(_p.period==='construction'?'construction':_p.period==='design'?'design':'the project')+'</div>';
               } else if(_p){
                 var _paceColor=(_p.behind||_p.pastDue)?'var(--red)':_p.daysToNext<14?'var(--amber)':'var(--green)';
                 var _paceLabel=(_p.behind||_p.pastDue)?'Past due':_p.ahead?'Ahead':'On pace';
@@ -6686,6 +6694,7 @@ function renderDelScope(pF){
           return`<tr>
             <td><div style="display:flex;align-items:center;gap:6px"><span style="color:var(--sky-lt);flex-shrink:0">${delGroupIcon(d.type)}</span><span class="badge b-dark" style="font-size:11px">${d.type}</span></div></td>
             <td><span class="badge ${d.scopeType==='recurring'?'b-sky':d.scopeType==='milestone'?'b-purple':'b-gray'}" style="font-size:11px">${d.scopeType}</span></td>
+            ${_projHasDesignPeriod(proj)?'<td>'+_delRunsTagHTML(d)+'</td>':''}
             <td style="text-align:center;font-weight:600">${d.contractedQty||'—'}</td>
             <td><div style="display:flex;align-items:center;gap:5px">
               <div class="ictr">
@@ -7220,9 +7229,28 @@ function _delOpenEnded(d){ return !(d.contractedQty>0); }
 //    pace (next due), never an open-ended one.
 // The recurring pace: next due = project start + (delivered+1) × cadence.
 var DEL_FREQ_DAYS={'Weekly':7,'Bi-weekly':14,'Monthly':30,'Quarterly':91};
+// ── DELIVERABLE PERIODS: Design / Construction (DEV, Nov 2026, Jeff) ──
+// A project with a design period before construction (PIN 23317: design from
+// the Start date, construction PI from the Precon date) has TWO windows. A
+// design period exists only when the Precon date falls AFTER the Start date;
+// on every project before this (precon a couple of weeks before the start, or
+// none) nothing changes. Each deliverable's `runsDuring` ('design' |
+// 'construction' | null = whole project) picks its window; recurring items
+// pace from the start of it and stop being counted at its end.
+var DEL_PERIOD_LABEL={design:'Design', construction:'Construction', whole:'Whole project'};
+function _projHasDesignPeriod(p){ return !!(p&&p.startDate&&p.preconDate&&p.preconDate>p.startDate); }
+function _delPeriod(d, proj){
+  if(!proj) return {kind:'whole', start:null, end:null, legacy:true};
+  if(!_projHasDesignPeriod(proj))
+    return {kind:'whole', start:proj.preconDate||proj.startDate||null, end:proj.endDate||null, legacy:true};
+  var rd=(d&&d.runsDuring)||'';
+  if(rd==='design') return {kind:'design', start:proj.startDate, end:_isoAddDays(proj.preconDate,-1)};
+  if(rd==='construction') return {kind:'construction', start:proj.preconDate, end:proj.endDate||null};
+  return {kind:'whole', start:proj.startDate, end:proj.endDate||null};
+}
 function _delPace(d, proj, now){
   if(!d||d.scopeType!=='recurring'||!(d.contractedQty>0)) return null;
-  var freq=DEL_FREQ_DAYS[d.freq]||0, startIso=proj&&(proj.preconDate||proj.startDate);
+  var per=_delPeriod(d, proj), freq=DEL_FREQ_DAYS[d.freq]||0, startIso=per.start;
   if(!freq||!startIso) return null;
   var delivered=d.deliveredCount||0;
   if(d.contractedQty-delivered<=0) return {done:true};
@@ -7231,7 +7259,63 @@ function _delPace(d, proj, now){
   var next=new Date(start.getTime()+((delivered+1)*freq*86400000));
   var daysToNext=Math.round((next-now)/86400000);
   var expected=Math.floor(((now-start)/86400000)/freq);
-  return {next:next, daysToNext:daysToNext, behind:delivered<expected-1, ahead:delivered>expected, pastDue:daysToNext<0};
+  var pastDue=daysToNext<0;
+  // A design or construction item is not counted past the end of its period
+  // (the whole-project rule on a project with no design period is unchanged).
+  if(!per.legacy&&per.end){
+    var end=new Date(per.end+'T23:59:59');
+    if(now>end){ expected=Math.floor(((end-start)/86400000)/freq); pastDue=pastDue&&next<=end; }
+  }
+  return {next:next, daysToNext:daysToNext, behind:delivered<expected-1, ahead:delivered>expected, pastDue:pastDue,
+    notYet:now<start, period:per.kind, starts:start};
+}
+// Progress per period, for the Deliverables card's two bars. Whole-project
+// items count in the overall % only.
+function _delPeriodProgress(dels, proj, today){
+  if(!_projHasDesignPeriod(proj)) return null;
+  var pick=function(k){ return (dels||[]).filter(function(d){ return d.runsDuring===k; }); };
+  return {design:_delProgress(pick('design'), today), construction:_delProgress(pick('construction'), today)};
+}
+function _delPeriodBarsHTML(dels, proj){
+  var pp=_delPeriodProgress(dels, proj); if(!pp) return '';
+  var today=localToday();
+  var one=function(k, g, from, to, color){
+    var when= today<from ? 'starts in '+Math.round((new Date(from+'T00:00:00')-new Date(today+'T00:00:00'))/86400000)+' days'
+      : (to&&today>to) ? 'ended' : 'now';
+    var pct=g.pct===null?0:g.pct;
+    var fig=g.total? (g.pct===null? g.total+' item'+(g.total===1?'':'s')+' · no set number' : g.delivered+' of '+g.contracted+' · '+pct+'%') : 'no items yet';
+    var tail=g.pastDue.length? '<span style="color:var(--red)">'+g.pastDue.length+' past due</span>'
+      : today<from ? 'not counted as behind before it starts' : g.total ? 'on track' : 'tag a deliverable "'+DEL_PERIOD_LABEL[k]+'" to count it here';
+    return '<div class="del-period" data-period="'+k+'" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 12px;min-width:0">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><span style="font-weight:600;color:'+color+'"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+color+';margin-right:6px"></span>'+DEL_PERIOD_LABEL[k]+' · '+when+'</span><span style="font-variant-numeric:tabular-nums">'+fig+'</span></div>'
+      +'<div style="height:6px;background:rgba(0,0,0,.25);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+color+'"></div></div>'
+      +'<div style="font-size:11.5px;color:var(--slate);margin-top:5px">'+fmt(from)+' → '+(to?fmt(to):'—')+' · '+tail+'</div></div>';
+  };
+  return '<div class="del-periods" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px">'
+    +one('design', pp.design, proj.startDate, _isoAddDays(proj.preconDate,-1), DEL_PERIOD_COLOR.design)
+    +one('construction', pp.construction, proj.preconDate, proj.endDate, DEL_PERIOD_COLOR.construction)+'</div>';
+}
+var DEL_PERIOD_COLOR={design:'#a78bfa', construction:'#f59e0b', whole:'#94a3b8'};
+function _delRunsTagHTML(d){
+  var k=d.runsDuring==='design'||d.runsDuring==='construction'?d.runsDuring:'whole';
+  return '<span class="del-runs" data-runs="'+k+'" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;white-space:nowrap;color:'+DEL_PERIOD_COLOR[k]+'"><span style="width:8px;height:8px;border-radius:2px;background:'+DEL_PERIOD_COLOR[k]+'"></span>'+DEL_PERIOD_LABEL[k]+'</span>';
+}
+// The "Runs during" choice in the deliverable dialog — only on a project with
+// a design period. Redrawn when the dialog's project changes.
+function _delRunsFieldHTML(projId, val){
+  var proj=(DB.get('projects')||[]).find(function(p){ return String(p.id)===String(projId); });
+  if(!_projHasDesignPeriod(proj)) return '';
+  val=val==='design'||val==='construction'?val:'';
+  var opt=function(v, k, from, to){
+    return '<label class="del-runs-opt" style="display:flex;gap:8px;align-items:flex-start;padding:6px 9px;border:1px solid rgba(255,255,255,.12);border-radius:7px;cursor:pointer;flex:1;min-width:150px">'
+      +'<input type="radio" name="f-drun" value="'+v+'"'+(val===v?' checked':'')+' style="width:auto;margin-top:3px">'
+      +'<span><b style="font-size:13px;color:'+DEL_PERIOD_COLOR[k]+'">'+DEL_PERIOD_LABEL[k]+'</b><br><span style="font-size:11.5px;color:var(--slate)">'+fmt(from)+' → '+(to?fmt(to):'—')+'</span></span></label>';
+  };
+  return '<div class="fr"><label>Runs during</label><div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +opt('', 'whole', proj.startDate, proj.endDate)
+    +opt('design', 'design', proj.startDate, _isoAddDays(proj.preconDate,-1))
+    +opt('construction', 'construction', proj.preconDate, proj.endDate)
+    +'</div><div style="font-size:11px;color:var(--slate);margin-top:4px">Recurring items count from the start of this period. Move the project\'s Precon date and they move with it.</div></div>';
 }
 function _delPastDue(d, today, proj){
   if(!d||_delOpenEnded(d)) return false;
@@ -11433,7 +11517,8 @@ function openDelModal(id){
   const d=id?(DB.get('deliverables').find(x=>String(x.id)===String(id))||{}):{scopeType:'fixed',status:'Not started'};
   const projs=DB.get('projects');
   openM(id?'Edit deliverable':'Add deliverable',
-  `<div class="fr"><label>Project *</label><select id="f-dp">${projs.map(p=>`<option value="${p.id}"${(d.projectId||S.projectFilter||'')==p.id?' selected':''}>${p.pid} — ${p.name}</option>`).join('')}</select></div>
+  `<div class="fr"><label>Project *</label><select id="f-dp" onchange="var w=document.getElementById('f-drun-wrap');if(w)w.innerHTML=_delRunsFieldHTML(this.value,(document.querySelector('input[name=f-drun]:checked')||{}).value)">${projs.map(p=>`<option value="${p.id}"${(d.projectId||S.projectFilter||'')==p.id?' selected':''}>${p.pid} — ${p.name}</option>`).join('')}</select></div>
+  <div id="f-drun-wrap">${_delRunsFieldHTML(d.projectId||S.projectFilter||(projs[0]&&projs[0].id),d.runsDuring)}</div>
   <div class="fgrid fg2f">
     <div class="fr"><label>Deliverable type</label><select id="f-dt">${DEL_GROUPS.map(g=>`<optgroup label="${g.group}">${g.types.map(t=>`<option${d.type===t?' selected':''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="fr"><label>Scope type</label><select id="f-ds" onchange="toggleDelFields()"><option value="fixed"${(d.scopeType||'')==='fixed'?' selected':''}>Fixed quantity</option><option value="recurring"${(d.scopeType||'')==='recurring'?' selected':''}>Recurring</option><option value="milestone"${(d.scopeType||'')==='milestone'?' selected':''}>Milestone-based</option></select></div>
@@ -11441,7 +11526,7 @@ function openDelModal(id){
     <div class="fr"><label>Contracted quantity</label><input type="number" id="f-dcq" min="0" value="${d.contractedQty||''}"></div>
     <div class="fr"><label>Delivered count</label><input type="number" id="f-ddc" min="0" value="${d.deliveredCount||0}"></div>
   </div>
-  <div id="f-freq" style="${(d.scopeType||'')==='recurring'?'':'display:none'}"><div class="fr"><label>Frequency</label><select id="f-dfr">${FREQS.map(f=>`<option${d.freq===f?' selected':''}>${f}</option>`).join('')}</select></div><div style="font-size:11px;color:var(--sky-lt);margin:-4px 0 8px 0;font-style:italic">&#x2139;&#xFE0E; Next Due date is calculated from this frequency and the project's precon date (if set) or start date.</div></div>
+  <div id="f-freq" style="${(d.scopeType||'')==='recurring'?'':'display:none'}"><div class="fr"><label>Frequency</label><select id="f-dfr">${FREQS.map(f=>`<option${d.freq===f?' selected':''}>${f}</option>`).join('')}</select></div><div style="font-size:11px;color:var(--sky-lt);margin:-4px 0 8px 0;font-style:italic">&#x2139;&#xFE0E; Next Due date is calculated from this frequency and the start of the period it runs during (the project's precon date, if set, or start date).</div></div>
   <div id="f-ms" style="${(d.scopeType||'')==='milestone'?'':'display:none'}"><div class="fgrid fg2f">
     <div class="fr"><label>Start / trigger milestone</label><select id="f-dm1"><option value="">— none —</option>${MILESTONES.map(m=>`<option${d.milestoneStart===m?' selected':''}>${m}</option>`).join('')}</select></div>
     <div class="fr"><label>End milestone (recurring)</label><select id="f-dm2"><option value="">— none —</option>${MILESTONES.map(m=>`<option${d.milestoneEnd===m?' selected':''}>${m}</option>`).join('')}</select></div>
@@ -11465,6 +11550,11 @@ function saveDel(){
   const v=id=>document.getElementById(id)?.value||'';
   const vDate=id=>{const val=document.getElementById(id)?.value||'';return val||null;};
   const data={id:S.editId||DB.uid(),projectId:v('f-dp'),type:v('f-dt'),scopeType:v('f-ds'),status:v('f-dst'),contractedQty:parseInt(v('f-dcq'))||0,deliveredCount:parseInt(v('f-ddc'))||0,freq:v('f-dfr'),milestoneStart:v('f-dm1'),milestoneEnd:v('f-dm2'),dueDate:vDate('f-ddu'),distList:v('f-ddl'),notes:v('f-dno')};
+  // Runs during: from the dialog when it is shown; otherwise keep what the
+  // record had (a project with no design period shows no choice).
+  var _rdEl=document.querySelector('input[name=f-drun]:checked');
+  var _prevD=S.editId?(DB.get('deliverables').find(x=>String(x.id)===String(S.editId))||{}):{};
+  data.runsDuring=_rdEl?(_rdEl.value||null):(_prevD.runsDuring||null);
   // Something has been delivered, so it has started — the same rule adjDel()
   // applies on "+". Only 'Not started' is corrected; On hold / Cancelled /
   // Complete are deliberate choices from this dropdown and are kept.
@@ -11522,7 +11612,7 @@ function openProjModal(id){
     <div class="fr"><label>Client / agency</label><input id="f-pc2" value="${p.client||''}" list="dl-clients" autocomplete="off"><datalist id="dl-clients">${clientOpts}</datalist></div>
     <div class="fr"><label>Project type</label><select id="f-pty">${['Roadway','Bridge','Transit','Trail / Active transport','Drainage','Water','Wastewater','Water Resource Planning','Utility','Municipal Development','Environmental Assessment','Master Plan','Other'].map(t=>`<option${p.type===t?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="fr"><label>County / region</label><input id="f-pco" value="${p.county||''}" list="dl-counties" autocomplete="off"><datalist id="dl-counties">${countyOpts}</datalist></div>
-    <div class="fr"><label>Phase</label><select id="f-pph" onchange="var show=['Precon','Construction','Closeout'].indexOf(this.value)>=0;document.getElementById('precon-date-wrap').style.display=show?'':'none';if(!show)document.getElementById('f-ppd').value=''">${['Planning','CatEx / CE','NEPA / Environmental','Design','Precon','Construction','Closeout','Community Outreach','Survey / Data Collection','Analysis','Draft Plan / Public Comment','Final Adoption'].map(t=>`<option${p.phase===t?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="fr"><label>Phase</label><select id="f-pph">${['Planning','CatEx / CE','NEPA / Environmental','Design','Precon','Construction','Closeout','Community Outreach','Survey / Data Collection','Analysis','Draft Plan / Public Comment','Final Adoption'].map(t=>`<option${p.phase===t?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="fr"><label>Status</label><select id="f-pst">${['Active','On hold','Complete','Cancelled'].map(t=>`<option${p.status===t?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="fr"><label>PI Lead <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--fog)">(from Settings → PI team)</span></label><select id="f-plead">${_leadOptionsHTML(p.lead)}</select>${_leadHistoryHTML(p)}${(DB.get('projects')||[]).length&&!window._leadCols?'<div style="font-size:11px;color:var(--amber,#e8a020);margin-top:4px">Not saved yet: run sql/2026-10-09_team_and_project_lead.sql in Supabase first.</div>':''}</div>
   </div>
@@ -11531,7 +11621,7 @@ function openProjModal(id){
   <div class="fgrid fg3f">
     <div class="fr"><label>Start date</label><input type="date" id="f-psd" value="${p.startDate||''}"></div>
     <div class="fr"><label>End date</label><input type="date" id="f-ped" value="${p.endDate||''}"></div>
-    <div id="precon-date-wrap" style="${['Precon','Construction','Closeout'].indexOf(p.phase||'')>=0?'':'display:none'}"><div class="fr"><label>Precon date</label><input type="date" id="f-ppd" value="${['Precon','Construction','Closeout'].indexOf(p.phase||'')>=0?(p.preconDate||''):''}"></div></div>
+    <div id="precon-date-wrap"><div class="fr"><label>Precon date</label><input type="date" id="f-ppd" value="${p.preconDate||''}"><div style="font-size:11px;color:var(--slate);margin-top:3px">Where construction PI begins. Set it after the Start date when design comes first — deliverables can then run during Design or Construction.</div></div></div>
   </div>
   <div class="fsec" style="cursor:pointer;user-select:none" onclick="var b=document.getElementById('nepa-section');var a=document.getElementById('nepa-arrow');b.style.display=b.style.display==='none'?'':'none';a.textContent=b.style.display===''?'▾':'▸'"><span id="nepa-arrow">${(p.nepaClassification&&p.nepaClassification!=='N/A')?'▾':'▸'}</span> NEPA / Compliance <span style="font-weight:400;font-size:11px;color:var(--fog);text-transform:none;letter-spacing:0">(optional)</span></div>
   <div id="nepa-section" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}">
@@ -11571,7 +11661,6 @@ async function saveProj(){
   const v=id=>document.getElementById(id)?.value||'';
   const vDate=id=>{const val=document.getElementById(id)?.value||'';return val||null;};
   const _phase=v('f-pph');
-  const _preconPhases=['Precon','Construction','Closeout'];
   const _nepaClass=v('f-pnc')||'N/A';
   const _nepaStage=(_nepaClass&&_nepaClass!=='N/A')?v('f-pns')||'Pre-NEPA':'';
   const _by=getLoggedBy()||'';
@@ -11613,7 +11702,7 @@ async function saveProj(){
   } else {
     _nepaChecklist=[];
   }
-  const data={id:S.editId||DB.uid(),pid:v('f-pid'),name:v('f-pn'),client:v('f-pc2'),type:v('f-pty'),county:v('f-pco'),phase:_phase,status:v('f-pst'),startDate:vDate('f-psd'),endDate:vDate('f-ped'),preconDate:_preconPhases.indexOf(_phase)>=0?vDate('f-ppd'):null,notes:v('f-pno'),nepaClassification:_nepaClass,nepaStage:_nepaStage,phaseHistory:_phaseHistory,nepaStageHistory:_nepaHistory,nepaChecklist:_nepaChecklist,lead:_lead,leadHistory:_leadHistory,
+  const data={id:S.editId||DB.uid(),pid:v('f-pid'),name:v('f-pn'),client:v('f-pc2'),type:v('f-pty'),county:v('f-pco'),phase:_phase,status:v('f-pst'),startDate:vDate('f-psd'),endDate:vDate('f-ped'),preconDate:vDate('f-ppd'),notes:v('f-pno'),nepaClassification:_nepaClass,nepaStage:_nepaStage,phaseHistory:_phaseHistory,nepaStageHistory:_nepaHistory,nepaChecklist:_nepaChecklist,lead:_lead,leadHistory:_leadHistory,
     websiteUrl:_webNormUrl(v('f-pweb')),websiteLabel:v('f-pwebl').trim(),websiteReadings:(window._pwr||_existing?.websiteReadings||[]).slice()};
   if(v('f-pweb').trim()&&!data.websiteUrl){alert('The website address should look like https://example.com/project.');return}
   if(!data.pid||!/^\d{3,5}$/.test(data.pid)){alert('Project ID must be 3 to 5 digits.');return}
@@ -18328,6 +18417,24 @@ function _claudeSystemPrompt() {
 //  - follow-ups are left to the Follow-up status section when the report has one.
 var CONCERNS_TIERS=[[25,150,'1-2'],[100,250,'2-3'],[300,350,'3-4'],[Infinity,450,'4-5']];
 var CONCERNS_TOP_SUBJECTS=3, CONCERNS_LOG_CHARS=300, CONCERNS_OUT_LINES=40;
+// The phase(s) a report period ran through, from the project's phase history
+// ({from,to,date}). A period that spans a change names both ("during the
+// Design and Construction phases"); otherwise the one phase, as before.
+function _phasesInPeriod(proj, a, b){
+  if(!proj||!proj.phase) return [];
+  var h=(proj.phaseHistory||[]).filter(function(x){ return x&&x.date; }).slice().sort(function(x,y){ return x.date<y.date?-1:x.date>y.date?1:0; });
+  if(!h.length||(!a&&!b)) return [proj.phase];
+  var at=function(day){ var e=h.find(function(x){ return x.date>day; }); return e ? (e.from||e.to) : proj.phase; };
+  var out=[at(a||b)];
+  h.forEach(function(x){ if((!a||x.date>a)&&(!b||x.date<=b)&&x.to) out.push(x.to); });
+  return out.filter(function(v,i){ return v&&out.indexOf(v)===i; });
+}
+function _glancePhaseText(proj, a, b){
+  var ph=_phasesInPeriod(proj, a, b);
+  if(!ph.length) return '';
+  if(ph.length===1) return ', during the '+ph[0]+' phase';
+  return ', during the '+ph.slice(0,-1).join(', ')+' and '+ph[ph.length-1]+' phases';
+}
 function _isoAddDays(iso, n){
   var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);
 }
@@ -18643,7 +18750,7 @@ function _reportGlance(projF, o){
   attn=attn.slice(0,GLANCE_ATTN_MAX); if(more) attn.push('…and '+more+' more in the sections below.');
   var titles=secs.map(function(s){ return String(s.title||'').trim(); }).filter(Boolean);
   var intro=((a||b) ? 'This report covers '+_fmtDateRange(a,b) : 'This report')
-    +(proj.phase ? ', during the '+proj.phase+' phase' : '')
+    +_glancePhaseText(proj, a, b)
     +(titles.length ? ', and includes: '+titles.join('; ')+'.' : '.');
   // The attention block only appears when the report has a section that can
   // put something in it — otherwise "nothing" would be an unchecked claim.

@@ -3870,6 +3870,14 @@ a Twilio trial + one number on DEV for a real call, then release.
   session could read the hotline tables and recordings on LIVE. Never paste
   it on DEV. Guarded by `test/tests/140-hotline-live-bundle.test.js` (fails
   without the block); rebuild the bundle if a hotline migration changes.
+  **Steps B and C DONE 2026-11-28:** Jeff pasted the bundle on LIVE ("Run
+  without RLS" — the script enables RLS itself; Supabase's checker only looks
+  at the line after each create table). Verified through the connector: RLS on
+  all five hotline tables, anon reads none, `hotline-audio` private, both
+  functions present, the aal2 rule on all 34 `pi_` tables and none without it.
+  The receiver is deployed to LIVE (v1, matched the repository); no secrets
+  and no number point at it yet. Waiting on Twilio's Business Profile → the
+  second (DEV) number → cutover. `HOTLINE_ON` still off on LIVE.
   **Numbers (Jeff, 2026-10-26):** the first LIVE hotline is the number
   already bought for testing, **(801) 683-1089** (DEV `pi_hotlines` id 1,
   "Test Hotline"). Moving it means pointing its webhook at the LIVE function,

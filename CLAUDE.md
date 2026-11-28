@@ -197,9 +197,9 @@ Projects view card**, which is where you go to compare projects. On the
 dashboard they were duplicated detail costing four rows of vertical height per
 card, and the dashboard is the one screen where height is the scarce resource.
 
-What stays is what a dashboard is for: **overdue follow-ups** and **how long
-since the client got a status report** — things that are wrong or going stale,
-which no other screen surfaces at a glance. Card height 171px → 109px.
+What stays is what a dashboard is for: **how long since the client got a
+report** and whether a client update is due — things going stale, which no
+other screen surfaces at a glance. Card height 171px → 109px.
 
 **"Last report: <date>" replaced "✦ Portal: <date>" (Oct 2026).** The old
 chip counted only published AI Project Status Reports, so it was blank on
@@ -219,14 +219,11 @@ now the first chip, not the last) and the portal chip keeps its own, so the two
 sit at opposite ends. The `psSt` / `champ` / `opp` / `ints2` scans went with the
 markup — they ran per card on every render for numbers nothing displayed.
 
-**The follow-up tag links to the follow-ups (DEV, Nov 2026, Jeff).** It counts
-ONLY follow-ups (interactions with an open follow-up) — not commitments,
-deliverables or issues. Now reads "N overdue follow-ups" / "N open follow-ups"
-and opens Follow-ups for that project (`_dashOpenFollowups`, before `setView`):
-Overdue only (or Open), **All follow-ups** (the card counts the whole team's;
-"Assigned to me" would hide a colleague's), set AFTER `setView`, which clears
-those filters. `stopPropagation` keeps the card's own click (Interactions)
-from firing. Guarded by `test/tests/131-dashboard-overdue-link.test.js`.
+**The follow-up tag is gone (DEV, Nov 2026, Jeff).** "N overdue / open
+follow-ups" (and its link, `_dashOpenFollowups`) crowded "Last report" and
+"· client update due" into wrapping, so the card now carries the report chips
+only. Follow-ups stay on the dashboard's stat cards and the Follow-ups view.
+Guarded by `test/tests/131-dashboard-overdue-link.test.js` (asserts no tag).
 
 ### Client update briefing + the Projects card cleanup (DEV, Nov 2026, Jeff)
 A short, staff-approved note at the top of the client portal Overview: what is

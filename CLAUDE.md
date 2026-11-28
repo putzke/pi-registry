@@ -3861,6 +3861,15 @@ a Twilio trial + one number on DEV for a real call, then release.
   caller ID to read "Public Information CC" — 21 characters, over Twilio's
   15. Agree a ≤15-character version before registering (e.g. "PUBLIC INFO CC",
   14). Remind Jeff of this before any LIVE hotline step.
+  **LIVE bundle (Nov 2026):** step B of the go-live is ONE paste,
+  `sql/fixes/2026-11-28_hotline_live_bundle.sql` — the six hotline
+  migrations unchanged and in order, plus a LIVE-only block: the migrations
+  were written for DEV, so their `pi_staff_or_client` rule and the
+  `hotline_audio_staff_all` storage rule lack LIVE's aal2 condition
+  (two-step sign-in, applied 2026-11-11). Without it a password-only staff
+  session could read the hotline tables and recordings on LIVE. Never paste
+  it on DEV. Guarded by `test/tests/140-hotline-live-bundle.test.js` (fails
+  without the block); rebuild the bundle if a hotline migration changes.
   **Numbers (Jeff, 2026-10-26):** the first LIVE hotline is the number
   already bought for testing, **(801) 683-1089** (DEV `pi_hotlines` id 1,
   "Test Hotline"). Moving it means pointing its webhook at the LIVE function,

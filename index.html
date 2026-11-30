@@ -11608,7 +11608,7 @@ function openProjModal(id){
   <div class="fgrid fg3f">
     <div class="fr"><label>Start date</label><input type="date" id="f-psd" value="${p.startDate||''}"></div>
     <div class="fr"><label>End date</label><input type="date" id="f-ped" value="${p.endDate||''}"></div>
-    <div id="precon-date-wrap"><div class="fr"><label>Precon date</label><input type="date" id="f-ppd" value="${p.preconDate||''}"><div style="font-size:11px;color:var(--slate);margin-top:3px">Where construction PI begins. Set it after the Start date when design comes first — deliverables can then run during Design or Construction.</div></div></div>
+    <div id="precon-date-wrap"><div class="fr"><label>Precon date</label><input type="date" id="f-ppd" value="${p.preconDate||''}"></div></div>
   </div>
   <div class="fsec" style="cursor:pointer;user-select:none" onclick="var b=document.getElementById('nepa-section');var a=document.getElementById('nepa-arrow');b.style.display=b.style.display==='none'?'':'none';a.textContent=b.style.display===''?'▾':'▸'"><span id="nepa-arrow">${(p.nepaClassification&&p.nepaClassification!=='N/A')?'▾':'▸'}</span> NEPA / Compliance <span style="font-weight:400;font-size:11px;color:var(--fog);text-transform:none;letter-spacing:0">(optional)</span></div>
   <div id="nepa-section" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}">

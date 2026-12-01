@@ -4234,8 +4234,8 @@ after any outage check Twilio → Monitor → Logs → Call recordings and log t
 by hand. SHAKEN/STIR registration "Cirrus Phone" approved under the Business
 Profile (CIRRUS APPS LLC); Voice Integrity (use case Customer Service) and
 CNAM (display name `CIRRUS PUB INFO`; fallback `CIRRUS CC PI` if refused)
-submitted for 683-1089, notifications to info@cirruscc.com. Still open:
-Twilio auto-recharge.
+submitted for 683-1089, notifications to info@cirruscc.com. Twilio
+auto-recharge on (2026-12-01). The number stays on one project (48) for now.
 
 ## Release 2026-10-24: everything on develop EXCEPT the hotline
 `var HOTLINE_ON = CC_ENV !== 'live'` (index.html + mobile.html, right after the

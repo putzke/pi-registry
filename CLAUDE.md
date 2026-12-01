@@ -4227,6 +4227,15 @@ auto-recharge. To hide the hotline again: `HOTLINE_ON = CC_ENV !== 'live'`.
 voicemail (#1) arrived with recording, caller number and transcript, assigned
 to the project lead — which proves all four secrets. Twilio's "Outside
 services" row: hotlines are now LIVE.
+**Voice trust + fallback (2026-12-01):** 683-1089's backup handler is the
+TwiML Bin "Hotline Fallback" (says sorry, records up to 120 s, then the bin
+"Hotline fallback - thanks"). Voicemails left there do NOT reach the app —
+after any outage check Twilio → Monitor → Logs → Call recordings and log them
+by hand. SHAKEN/STIR registration "Cirrus Phone" approved under the Business
+Profile (CIRRUS APPS LLC); Voice Integrity (use case Customer Service) and
+CNAM (display name `CIRRUS PUB INFO`; fallback `CIRRUS CC PI` if refused)
+submitted for 683-1089, notifications to info@cirruscc.com. Still open:
+Twilio auto-recharge.
 
 ## Release 2026-10-24: everything on develop EXCEPT the hotline
 `var HOTLINE_ON = CC_ENV !== 'live'` (index.html + mobile.html, right after the

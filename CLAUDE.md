@@ -534,7 +534,7 @@ Apply never used an edited one either.
 - Apply's dialog and `applyTpl` use `getTpls()`.
 - Guarded by `test/tests/142-deliverable-templates.test.js` (fails on the old code).
 
-### NEPA classification, stage and phase untangled (DEV, Dec 2026, Jeff)
+### NEPA classification, stage and phase untangled (LIVE 2026-12-01, Jeff)
 Seen on LIVE: PIN 23317 had Phase "CatEx / CE" but NEPA Classification N/A, so
 no CE checklist showed — the classification sat in a collapsed section. Three
 overlaps removed (no LIVE project used the NEPA fields; 23317 was the only

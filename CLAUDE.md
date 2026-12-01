@@ -551,6 +551,12 @@ overlaps removed (no LIVE project used the NEPA fields; 23317 was the only
   adds that checklist to Deliverables.
 - Portal `nepaBanner`: a post-NEPA stage without "construction" reads "NEPA
   cleared · Post-NEPA" (it said "Construction Phase" for a CE approved in design).
+- **Classification N/A sets the checklist aside, never erases it** (Jeff,
+  Dec 2026). `saveProj` used to empty `nepaChecklist` on N/A, so a mistaken
+  N/A lost every tick and date. Now items with work on them (ticked, started,
+  N/A) are kept with `parked:true`; `_nepaLive` skips parked items, so every
+  count, report and panel ignores them; choosing CE / EA / EIS again restores
+  them (parked flag removed) like any carried-over item.
 - Guarded by `test/tests/143-nepa-stage-and-phase.test.js` (fails on the old code).
 
 ### NEPA checklist: compact panel, editable dates, In progress, N/A (DEV, Nov 2026, Jeff)

@@ -56,6 +56,37 @@ module.exports = {
       t.ok(r.phaseOpts.includes('CatEx / CE') && r.phaseSel === 'CatEx / CE', 'a project that still has the old CatEx phase keeps it');
       t.ok(!r.newPhaseOpts.includes('CatEx / CE') && r.newPhaseOpts.includes('Design'), 'a new project is not offered "CatEx / CE" as a phase');
       t.eq(JSON.stringify(r.saved), JSON.stringify({ stage: 'CE approved / Post-NEPA', cls: 'CE', phase: 'Design' }), 'saved as chosen');
+      // Switching to N/A sets the checklist aside; switching back restores it.
+      const k = await p.evaluate(async () => {
+        const pr = (DB.get('projects') || []).find(x => x.nepaClassification === 'CE');
+        const all = DB.get('projects'); const i = all.findIndex(x => x.id === pr.id);
+        const cl = (all[i].nepaChecklist || []).slice();
+        const ceKey = NEPA_CHECKLISTS.CE[0].key, ci = cl.findIndex(x => x.key === ceKey);
+        cl[ci] = Object.assign({}, cl[ci], { checked: true, checkedDate: '2026-11-02', checkedBy: 'PUT' });
+        all[i] = Object.assign({}, all[i], { nepaChecklist: cl }); _syncCache.projects = all;
+        const key = ceKey;
+        const pick = async cls => {
+          openProjModal(pr.id);
+          document.getElementById('f-pnc').value = cls; _updateNepaStages(cls);
+          await saveProj();
+          return DB.get('projects').find(x => String(x.id) === String(pr.id));
+        };
+        const na = await pick('N/A');
+        const panelNA = _nepaPanelHTML(na);
+        const back = await pick('CE');
+        const item = (back.nepaChecklist || []).find(x => x.key === key) || {};
+        return {
+          items: cl.length, worked: cl.filter(x => x.checked || x.startedDate || x.na).length, naKept: (na.nepaChecklist || []).length, naLive: _nepaLive(na.nepaChecklist).length,
+          panelNA, backChecked: item.checked, backDate: item.checkedDate, backParked: (back.nepaChecklist || []).some(x => x.parked),
+          backLive: _nepaLive(back.nepaChecklist).length,
+        };
+      });
+      t.ok(k.items > 1, 'the CE checklist was loaded on save');
+      t.ok(k.worked >= 1 && k.naKept === k.worked, 'N/A keeps every item with work on it, set aside (' + k.naKept + ')');
+      t.eq(k.naLive, 0, 'and nothing counts it while N/A');
+      t.eq(k.panelNA, '', 'no checklist panel while N/A');
+      t.ok(k.backChecked === true && k.backDate === '2026-11-02', 'choosing CE again brings back the tick and its date');
+      t.ok(!k.backParked && k.backLive > 0, 'the restored checklist is whole and counts again');
     } finally { await app.close(); }
 
     // Portal banner: a CE approved in design is not "Construction Phase".

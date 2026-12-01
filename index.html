@@ -6744,7 +6744,10 @@ var NEPA_DURATION_KEYS={
   EA:['EA-04','EA-05','EA-06','EA-07','EA-08','EA-09','EA-13','EA-15','EA-16','EA-17','EA-37','EA-38','EA-39','EA-40','EA-41','EA-42','EA-43','EA-44','EA-45','EA-46','EA-49'],
   EIS:['EIS-04','EIS-05','EIS-06','EIS-07','EIS-08','EIS-09','EIS-12','EIS-13','EIS-17','EIS-18','EIS-19','EIS-20','EIS-21','EIS-23','EIS-24','EIS-25','EIS-26','EIS-48','EIS-49','EIS-50','EIS-51','EIS-52','EIS-53','EIS-54','EIS-55','EIS-57','EIS-58','EIS-63']
 };
-function _nepaLive(cl){ return (cl||[]).filter(function(x){ return !x.na; }); }
+// Items that count: not N/A, and not set aside while the project's
+// classification is N/A (`parked`, see saveProj) — those are kept only so
+// choosing CE / EA / EIS again brings the ticks and dates back.
+function _nepaLive(cl){ return (cl||[]).filter(function(x){ return !x.na && !x.parked; }); }
 function _nepaKey(x){ return String(x.key||x.label||''); }
 function _nepaHasDuration(cls,x){ return (NEPA_DURATION_KEYS[cls]||[]).indexOf(x.key)>=0; }
 function _nepaState(x){ return x.na?'na':x.checked?'done':x.startedDate?'progress':'open'; }
@@ -11745,8 +11748,13 @@ async function saveProj(){
       _defaultItems.forEach(item=>{if(!_existingKeys.has(item.key))_nepaChecklist.push(item);});
     }
   } else {
-    _nepaChecklist=[];
+    // N/A: the checklist is set aside, not erased (Dec 2026, Jeff). Items with
+    // work on them (ticked, started or marked not applicable) are kept as
+    // `parked`, which no count, report or panel reads; choosing a
+    // classification again restores them like any other carried-over item.
+    _nepaChecklist=(_existing?.nepaChecklist||[]).filter(x=>x.checked||x.startedDate||x.na).map(x=>Object.assign({},x,{parked:true}));
   }
+  if(_nepaClass&&_nepaClass!=='N/A') _nepaChecklist=_nepaChecklist.map(x=>{ if(!x.parked) return x; const y=Object.assign({},x); delete y.parked; return y; });
   const data={id:S.editId||DB.uid(),pid:v('f-pid'),name:v('f-pn'),client:v('f-pc2'),type:v('f-pty'),county:v('f-pco'),phase:_phase,status:v('f-pst'),startDate:vDate('f-psd'),endDate:vDate('f-ped'),preconDate:vDate('f-ppd'),notes:v('f-pno'),nepaClassification:_nepaClass,nepaStage:_nepaStage,phaseHistory:_phaseHistory,nepaStageHistory:_nepaHistory,nepaChecklist:_nepaChecklist,lead:_lead,leadHistory:_leadHistory,
     websiteUrl:_webNormUrl(v('f-pweb')),websiteLabel:v('f-pwebl').trim(),websiteReadings:(window._pwr||_existing?.websiteReadings||[]).slice()};
   if(v('f-pweb').trim()&&!data.websiteUrl){alert('The website address should look like https://example.com/project.');return}

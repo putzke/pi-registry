@@ -4222,6 +4222,11 @@ LIVE-only Resend key, `APP_BASE_URL`). Still to do: the LIVE hotline in
 Settings, then point (801) 683-1089 at the LIVE function; SHAKEN/STIR, Voice
 Integrity and CNAM for 683-1089; a TwiML Bin fallback on 683-1089; Twilio
 auto-recharge. To hide the hotline again: `HOTLINE_ON = CC_ENV !== 'live'`.
+**CUTOVER DONE 2026-12-01:** LIVE hotline id 1 ("General Hotline", one project
+48, fallback PUT) on (801) 683-1089, webhook → the LIVE function. First LIVE
+voicemail (#1) arrived with recording, caller number and transcript, assigned
+to the project lead — which proves all four secrets. Twilio's "Outside
+services" row: hotlines are now LIVE.
 
 ## Release 2026-10-24: everything on develop EXCEPT the hotline
 `var HOTLINE_ON = CC_ENV !== 'live'` (index.html + mobile.html, right after the
@@ -5361,7 +5366,7 @@ Crawl-specific rules learned the hard way:
 | Wix | registrar + DNS for cirruscc.com | every cirruscc.com address |
 | Resend | client sign-in email (SMTP for Supabase LIVE) | client OTP links |
 | ImprovMX | support@ and info@cirruscc.com → Jeff's work inbox (info@ alias added by Jeff in ImprovMX, 2026-10-12) | support/info mail |
-| Twilio | project hotlines (DEV only so far): numbers, voicemail + transcript, call-back, dialpad. On Jeff's own account (DEV and LIVE; needs a Business profile before live) | hotlines (dev only today) |
+| Twilio | project hotlines, LIVE since 2026-12-01: (801) 683-1089 → LIVE, (385) 340-1460 → DEV; voicemail + transcript, call-back, dialpad. Jeff's own account (Business Profile approved) | every hotline |
 | Google Cloud | Maps/Places key (map, autocomplete, geocode) | map features |
 | Anthropic | Claude API, per-user key in Settings | AI drafting |
 No account: Microsoft Authenticator (staff phones), UGRC ArcGIS parcels,

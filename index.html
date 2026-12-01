@@ -1285,7 +1285,8 @@ const SB_TABLES = {
   hotline_settings:     'pi_hotline_settings',
   outreach_campaigns:   'pi_outreach_campaigns',
   outreach_actions:     'pi_outreach_actions',
-  outreach_readings:    'pi_outreach_readings'
+  outreach_readings:    'pi_outreach_readings',
+  templates:            'pi_deliverable_templates'
 };
 
 // Map our internal field names to Supabase column names
@@ -1510,6 +1511,11 @@ const SB_TO_INT = {
     id:'id', ringEnabled:'ring_enabled', ringSeconds:'ring_seconds', hoursStart:'hours_start',
     hoursEnd:'hours_end', hoursDays:'hours_days', timezone:'timezone', updatedBy:'updated_by',
     voicemailAudioPath:'voicemail_audio_path', spanishVoicemailAudioPath:'spanish_voicemail_audio_path'
+  },
+  // Deliverable templates (sql/2026-12-01_deliverable_templates.sql), staff-only.
+  // The items are a jsonb array, copied into pi_deliverables on Apply.
+  pi_deliverable_templates: {
+    id:'id', name:'name', icon:'icon', sortOrder:'sort_order', deliverables:'deliverables'
   },
   // The Outreach log (sql/2026-10-20_outreach_log.sql), staff-only.
   pi_outreach_campaigns: {
@@ -1945,7 +1951,7 @@ function cacheClear(k) { delete _cache[k]; delete _cacheTime[k]; }
 const _syncCache = {};
 
 async function loadAllData() {
-  const tables = ['projects','stakeholders','project_stakeholders','interactions','deliverables','meetings','issues','issue_interactions','commitments','groups','group_members','public_comments','comment_periods','tribal_consultations','reports','report_archive','client_summaries','parcels','parcel_owners','parcel_outreach','closeouts','team_members','hotlines','hotline_extensions','hotline_messages','hotline_calls','hotline_settings','outreach_campaigns','outreach_actions','outreach_readings']
+  const tables = ['projects','stakeholders','project_stakeholders','interactions','deliverables','meetings','issues','issue_interactions','commitments','groups','group_members','public_comments','comment_periods','tribal_consultations','reports','report_archive','client_summaries','parcels','parcel_owners','parcel_outreach','closeouts','team_members','hotlines','hotline_extensions','hotline_messages','hotline_calls','hotline_settings','outreach_campaigns','outreach_actions','outreach_readings','templates']
     .filter(t=>HOTLINE_ON||HOTLINE_TABLES.indexOf(t)<0);
   // Boot stays tolerant — one unreachable table should not lock the app — but a
   // table that FAILED must not be presented as an empty one. An empty Master
@@ -1993,7 +1999,7 @@ function _viewTables(v){
     followups:    ['interactions','stakeholders','projects'],
     commitments:  ['commitments','stakeholders','projects'],
     comments:     ['public_comments','comment_periods','projects'],
-    deliverables: ['deliverables','projects'],
+    deliverables: ['deliverables','projects','templates'],
     meetings:     ['meetings','projects','stakeholders'],
     issues:       ['issues','interactions','projects'],
     team:         ['projects','interactions','team_members','client_summaries','report_archive'],
@@ -2310,14 +2316,24 @@ const TEMPLATES=[
   ]}
 ];
 
-function getTpls(){
-  const saved=DB.get('templates');
-  if(saved&&saved.length>0)return saved;
-  // First run - seed from hardcoded defaults
-  DB.set('templates',TEMPLATES.map(t=>({...t,deliverables:t.deliverables.map(d=>({...d}))})));
-  return DB.get('templates');
+// Templates live in pi_deliverable_templates (shared by the team). Before
+// that table existed every save went to /rest/v1/undefined and was lost on
+// reload. The built-in TEMPLATES above are only the fallback shown while the
+// table is empty (or not created yet); the first save writes them all in.
+function _tplClone(t){return {...t,deliverables:(t.deliverables||[]).map(d=>({...d}))};}
+function _tplStored(){
+  return DB.get('templates').map(t=>({...t,deliverables:Array.isArray(t.deliverables)?t.deliverables:[]}))
+    .sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||_intLoggedOrder(a,b));
 }
-function saveTpls(tpls){DB.set('templates',tpls);}
+function getTpls(){
+  const saved=_tplStored();
+  if(saved.length)return saved;
+  return TEMPLATES.map((t,i)=>({..._tplClone(t),sortOrder:i+1}));
+}
+// Saves the whole list and waits for the database, so a new template has its
+// real id before anything is drawn. Returns false (and the sync has already
+// shown a toast) when a write was refused.
+async function saveTpls(tpls){return await DB.set('templates',tpls);}
 
 const DEL_GROUPS=[
   {group:'Community Outreach',types:['Public meeting / open house','Door-to-door canvass / door hanger','Pop-up event / information booth','Community survey / questionnaire','School or business outreach visit','Project hotline','Project email']},
@@ -7081,21 +7097,22 @@ function renderDelAll(pF){
 
 function renderDelTemplates(){
   const tpls=getTpls();
-  const editId=S.tplEditId||null;
-  if(editId){
-    const t=tpls.find(x=>x.id===editId)||{id:editId,name:'',icon:'',deliverables:[]};
+  const t=S.tplDraft||null;
+  if(t){
+    const isNew=!t.id;
+    const inp='padding:4px 6px;background:var(--navy-dk);border:1px solid var(--border);border-radius:4px;color:var(--white);font-size:12px';
     return`<div style="padding:18px;max-width:860px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-        <button class="btn btn-ghost btn-sm" onclick="S.tplEditId=null;renderDeliverables(document.getElementById('main'))">← Back</button>
-        <div style="font-size:15px;font-weight:600">${t.id==='__new__'?'New template':('Edit: '+t.name)}</div>
+        <button class="btn btn-ghost btn-sm" onclick="tplCancel()">← Back</button>
+        <div style="font-size:15px;font-weight:600">${isNew?'New template':('Edit: '+escHtml(t.name||''))}</div>
       </div>
       <div class="fgrid fg2f" style="margin-bottom:14px">
-        <div class="fr"><label>Template name</label><input id="tpl-name" value="${t.name||''}" placeholder="e.g. Construction PI"></div>
-        <div class="fr"><label>Icon (single letter)</label><input id="tpl-icon" value="${t.icon||''}" maxlength="1" style="width:60px"></div>
+        <div class="fr"><label>Template name</label><input id="tpl-name" value="${escHtml(t.name||'')}" placeholder="e.g. Construction PI" oninput="S.tplDraft.name=this.value"></div>
+        <div class="fr"><label>Icon (single letter)</label><input id="tpl-icon" value="${escHtml(t.icon||'')}" maxlength="1" style="width:60px" oninput="S.tplDraft.icon=this.value"></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--mist)">Deliverables (${t.deliverables.length})</div>
-        <button class="btn btn-primary btn-sm" onclick="tplAddRow('${editId}')">+ Add deliverable</button>
+        <button class="btn btn-primary btn-sm" onclick="tplAddRow()">+ Add deliverable</button>
       </div>
       <table class="dtable" style="margin-bottom:16px">
         <thead><tr>
@@ -7105,31 +7122,32 @@ function renderDelTemplates(){
         ${t.deliverables.length===0
           ?'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--fog)">No deliverables yet — click Add deliverable to start.</td></tr>'
           :t.deliverables.map((d,di)=>`<tr>
-            <td style="min-width:160px"><select class="fsel" style="width:100%;font-size:12px" onchange="tplUpdateRow('${editId}',${di},'type',this.value)">
+            <td style="min-width:160px"><select class="fsel" style="width:100%;font-size:12px" onchange="tplUpdateRow(${di},'type',this.value)">
               ${DEL_GROUPS.map(g=>`<optgroup label="${g.group}">${g.types.map(tp=>`<option${d.type===tp?' selected':''}>${tp}</option>`).join('')}</optgroup>`).join('')}
             </select></td>
-            <td><select class="fsel" style="font-size:12px" onchange="tplUpdateRow('${editId}',${di},'scopeType',this.value)">
-              ${['fixed','recurring','milestone'].map(s=>`<option${d.scopeType===s?' selected':''}>${s}</option>`).join('')}
+            <td><select class="fsel" style="font-size:12px" onchange="tplUpdateRow(${di},'scopeType',this.value)">
+              ${['fixed','recurring','milestone'].map(x=>`<option${d.scopeType===x?' selected':''}>${x}</option>`).join('')}
             </select></td>
-            <td><input type="number" style="width:60px;padding:4px 6px;background:var(--navy-dk);border:1px solid var(--border);border-radius:4px;color:var(--white);font-size:12px" value="${d.contractedQty||0}" min="0" onchange="tplUpdateRow('${editId}',${di},'contractedQty',parseInt(this.value)||0)"></td>
-            <td><input style="width:110px;padding:4px 6px;background:var(--navy-dk);border:1px solid var(--border);border-radius:4px;color:var(--white);font-size:12px" value="${d.freq||d.milestoneStart||''}" placeholder="Weekly / Milestone" onchange="tplUpdateRow('${editId}',${di},'freq',this.value)"></td>
-            <td><input style="width:130px;padding:4px 6px;background:var(--navy-dk);border:1px solid var(--border);border-radius:4px;color:var(--white);font-size:12px" value="${d.distList||''}" placeholder="PM, Client PM…" onchange="tplUpdateRow('${editId}',${di},'distList',this.value)"></td>
-            <td><input style="width:130px;padding:4px 6px;background:var(--navy-dk);border:1px solid var(--border);border-radius:4px;color:var(--white);font-size:12px" value="${d.notes||''}" placeholder="Optional note" onchange="tplUpdateRow('${editId}',${di},'notes',this.value)"></td>
-            <td><button onclick="tplRemoveRow('${editId}',${di})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;padding:2px 6px" title="Remove">×</button></td>
+            <td><input type="number" style="width:60px;${inp}" value="${d.contractedQty||0}" min="0" onchange="tplUpdateRow(${di},'contractedQty',parseInt(this.value)||0)"></td>
+            <td><input style="width:110px;${inp}" value="${escHtml(d.freq||d.milestoneStart||'')}" placeholder="Weekly / Milestone" onchange="tplUpdateRow(${di},'freq',this.value)"></td>
+            <td><input style="width:130px;${inp}" value="${escHtml(d.distList||'')}" placeholder="PM, Client PM…" onchange="tplUpdateRow(${di},'distList',this.value)"></td>
+            <td><input style="width:130px;${inp}" value="${escHtml(d.notes||'')}" placeholder="Optional note" onchange="tplUpdateRow(${di},'notes',this.value)"></td>
+            <td><button onclick="tplRemoveRow(${di})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;padding:2px 6px" title="Remove">×</button></td>
           </tr>`).join('')}
         </tbody>
       </table>
-      <div style="display:flex;gap:8px">
-        <button class="btn btn-primary" onclick="tplSave('${editId}')">Save template</button>
-        <button class="btn btn-ghost" onclick="S.tplEditId=null;renderDeliverables(document.getElementById('main'))">Cancel</button>
-        ${t.id!=='__new__'?`<button class="btn" style="margin-left:auto;border-color:rgba(217,64,64,.4);color:var(--red)" onclick="tplDelete('${editId}')">Delete template</button>`:''}
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-primary" id="tpl-save-btn" onclick="tplSave()">Save template</button>
+        <button class="btn btn-ghost" onclick="tplCancel()">Cancel</button>
+        <span style="font-size:12px;color:var(--fog)">Saved for the whole team. Deliverables already applied to projects don't change.</span>
+        ${!isNew?`<button class="btn" style="margin-left:auto;border-color:rgba(217,64,64,.4);color:var(--red)" onclick="tplDelete()">Delete template</button>`:''}
       </div>
     </div>`;
   }
   return`<div style="padding:18px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div style="font-size:13px;color:var(--slate)">Apply a template to pre-populate a project's deliverable scope. Click Edit to customise any template.</div>
-      <button class="btn btn-primary btn-sm" onclick="S.tplEditId='__new__';renderDeliverables(document.getElementById('main'))">+ New template</button>
+      <div style="font-size:13px;color:var(--slate)">Apply a template to pre-populate a project's deliverable scope. Click Edit to customise any template — the library is shared by the whole team.</div>
+      <button class="btn btn-primary btn-sm" onclick="tplEdit('')">+ New template</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
       ${tpls.map(t=>{
@@ -7139,64 +7157,78 @@ function renderDelTemplates(){
         const mil=t.deliverables.filter(d=>d.scopeType==='milestone').length;
         return`<div class="tpl-card">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <div style="width:32px;height:32px;border-radius:8px;background:var(--sky-dim);color:var(--sky-lt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">${t.icon||'?'}</div>
-            <div style="flex:1"><div style="font-weight:600;font-size:14px">${t.name}</div><div style="font-size:12px;color:var(--fog)">${t.deliverables.length} items · ${fix} fixed · ${rec} recurring · ${mil} milestone</div></div>
-            <button class="btn btn-xs" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:var(--white)" onclick="S.tplEditId='${t.id}';renderDeliverables(document.getElementById('main'))">Edit</button>
+            <div style="width:32px;height:32px;border-radius:8px;background:var(--sky-dim);color:var(--sky-lt);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">${escHtml(t.icon||'?')}</div>
+            <div style="flex:1"><div style="font-weight:600;font-size:14px">${escHtml(t.name||'')}</div><div style="font-size:12px;color:var(--fog)">${t.deliverables.length} items · ${fix} fixed · ${rec} recurring · ${mil} milestone</div></div>
+            <button class="btn btn-xs" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:var(--white)" onclick="tplEdit('${escHtml(String(t.id))}')">Edit</button>
           </div>
-          <div style="margin-bottom:10px">${types.slice(0,4).map(tp=>`<span class="badge b-dark" style="margin:2px;font-size:11px">${tp}</span>`).join('')}${types.length>4?`<span style="font-size:11px;color:var(--fog)"> +${types.length-4} more</span>`:''}</div>
-          <button class="btn btn-primary btn-sm" onclick="openTplApply(null,'${t.id}')">Apply to project</button>
+          <div style="margin-bottom:10px">${types.slice(0,4).map(tp=>`<span class="badge b-dark" style="margin:2px;font-size:11px">${escHtml(tp)}</span>`).join('')}${types.length>4?`<span style="font-size:11px;color:var(--fog)"> +${types.length-4} more</span>`:''}</div>
+          <button class="btn btn-primary btn-sm" onclick="openTplApply(null,'${escHtml(String(t.id))}')">Apply to project</button>
         </div>`;
       }).join('')}
     </div>
   </div>`;
 }
-function tplUpdateRow(tplId,di,field,val){
-  const tpls=getTpls();
-  const t=tpls.find(x=>x.id===tplId);if(!t)return;
+// The editor works on a copy (S.tplDraft); nothing is written until "Save
+// template", and Cancel throws the copy away. It used to write on every field
+// change, and a NEW template could not be given deliverables at all (its rows
+// were looked up by the id '__new__', which never existed).
+function _tplRedraw(){renderDeliverables(document.getElementById('main'));}
+function tplEdit(tplId){
+  const t=tplId?getTpls().find(x=>String(x.id)===String(tplId)):null;
+  S.tplDraft=t?_tplClone(t):{id:'',name:'',icon:'',deliverables:[]};
+  _tplRedraw();
+}
+function tplCancel(){S.tplDraft=null;_tplRedraw();}
+function tplUpdateRow(di,field,val){
+  const t=S.tplDraft;if(!t||!t.deliverables[di])return;
   t.deliverables[di][field]=val;
-  saveTpls(tpls);
 }
-function tplAddRow(tplId){
-  const tpls=getTpls();
-  const t=tpls.find(x=>x.id===tplId);if(!t)return;
-  t.deliverables.push({type:'PI summary report',scopeType:'fixed',contractedQty:1,deliveredCount:0,status:'Not started',progress:0,freq:'',milestoneStart:'',milestoneEnd:'',distList:'',notes:''});
-  saveTpls(tpls);
-  renderDeliverables(document.getElementById('main'));
+function tplAddRow(){
+  const t=S.tplDraft;if(!t)return;
+  t.deliverables.push({type:'PI summary report',title:'',scopeType:'fixed',contractedQty:1,deliveredCount:0,status:'Not started',progress:0,freq:'',milestoneStart:'',milestoneEnd:'',distList:'',notes:''});
+  _tplRedraw();
 }
-function tplRemoveRow(tplId,di){
-  const tpls=getTpls();
-  const t=tpls.find(x=>x.id===tplId);if(!t)return;
+function tplRemoveRow(di){
+  const t=S.tplDraft;if(!t)return;
   t.deliverables.splice(di,1);
-  saveTpls(tpls);
-  renderDeliverables(document.getElementById('main'));
+  _tplRedraw();
 }
-function tplSave(tplId){
-  const name=document.getElementById('tpl-name')?.value.trim();
-  const icon=document.getElementById('tpl-icon')?.value.trim()||'?';
+let _tplSaving=false;
+async function tplSave(){
+  const t=S.tplDraft;if(!t||_tplSaving)return;
+  const name=(document.getElementById('tpl-name')?.value||t.name||'').trim();
+  const icon=(document.getElementById('tpl-icon')?.value||t.icon||'').trim()||'?';
   if(!name){alert('Please enter a template name.');return;}
+  // While the table is empty the list shown is the built-ins; the first save
+  // writes them all, so editing one never makes the other three disappear.
   const tpls=getTpls();
-  if(tplId==='__new__'){
-    tpls.push({id:'tpl-'+Date.now(),name,icon,deliverables:[]});
-  } else {
-    const t=tpls.find(x=>x.id===tplId);
-    if(t){t.name=name;t.icon=icon;}
-  }
-  saveTpls(tpls);
-  S.tplEditId=null;
-  showToast('Template saved.');
-  renderDeliverables(document.getElementById('main'));
+  const rec={...t,name,icon,deliverables:t.deliverables.map(d=>({...d}))};
+  const i=t.id?tpls.findIndex(x=>String(x.id)===String(t.id)):-1;
+  if(i>-1)tpls[i]=rec;
+  else tpls.push({...rec,id:DB.uid(),sortOrder:tpls.reduce((m,x)=>Math.max(m,Number(x.sortOrder)||0),0)+1});
+  _tplSaving=true;
+  const btn=document.getElementById('tpl-save-btn');if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  let ok=false;
+  try{ok=await saveTpls(tpls);}finally{_tplSaving=false;}
+  if(!ok){if(btn){btn.disabled=false;btn.textContent='Save template';}return;}
+  S.tplDraft=null;
+  showToast('Template saved for the whole team.');
+  _tplRedraw();
 }
-function tplDelete(tplId){
+function tplDelete(){
   openM('Delete template',
-    '<div style="padding:8px 0"><p style="font-size:14px;color:var(--white);margin-bottom:8px">Are you sure you want to delete this template?</p><p style="font-size:12px;color:var(--fog)">This will not affect deliverables already applied to projects.</p></div>',
-    `<button class="btn" onclick="closeM()">Cancel</button><button class="btn btn-danger" onclick="confirmTplDelete('${tplId}')">Yes, delete</button>`
+    '<div style="padding:8px 0"><p style="font-size:14px;color:var(--white);margin-bottom:8px">Are you sure you want to delete this template?</p><p style="font-size:12px;color:var(--fog)">It is removed for the whole team. Deliverables already applied to projects are not affected.</p></div>',
+    `<button class="btn" onclick="closeM()">Cancel</button><button class="btn btn-danger" onclick="confirmTplDelete()">Yes, delete</button>`
   );
 }
-function confirmTplDelete(tplId){
-  saveTpls(getTpls().filter(x=>x.id!==tplId));
-  closeM();S.tplEditId=null;
+async function confirmTplDelete(){
+  const t=S.tplDraft;if(!t||!t.id){closeM();return;}
+  const ok=await saveTpls(getTpls().filter(x=>String(x.id)!==String(t.id)));
+  closeM();
+  if(!ok)return;
+  S.tplDraft=null;
   showToast('Template deleted.');
-  renderDeliverables(document.getElementById('main'));
+  _tplRedraw();
 }
 
 // A deliverable with no contracted quantity ("As needed", "Per phase") has no
@@ -11570,7 +11602,7 @@ function openTplApply(projId,tplId){
   const projs=DB.get('projects');
   openM('Apply template to project',
   `<div class="fr"><label>Select project</label><select id="f-tap">${projs.map(p=>`<option value="${p.id}"${p.id===projId?' selected':''}>${p.pid} — ${p.name}</option>`).join('')}</select></div>
-  <div class="fr"><label>Select template</label><select id="f-tat">${TEMPLATES.map(t=>`<option value="${t.id}"${t.id===tplId?' selected':''}">${t.name} (${t.deliverables.length} items)</option>`).join('')}</select></div>
+  <div class="fr"><label>Select template</label><select id="f-tat">${getTpls().map(t=>`<option value="${escHtml(String(t.id))}"${String(t.id)===String(tplId)?' selected':''}>${escHtml(t.name||'')} (${t.deliverables.length} items)</option>`).join('')}</select></div>
   <div style="font-size:13px;color:var(--slate);padding:9px 12px;background:#162840;border-radius:var(--radius)">Existing deliverables are kept. Template items are added on top. You can edit or delete any item after applying.</div>`,
   `<button class="btn" onclick="closeM()">Cancel</button><button class="btn btn-primary" onclick="applyTpl()">Apply template</button>`);
 }
@@ -11578,7 +11610,9 @@ async function applyTpl(){
   const pid=document.getElementById('f-tap')?.value;
   const tid=document.getElementById('f-tat')?.value;
   if(!pid||!tid)return;
-  const t=TEMPLATES.find(x=>x.id===tid);if(!t)return;
+  // The saved template (it used to read the built-in TEMPLATES, so an edited
+  // template applied its old items).
+  const t=getTpls().find(x=>String(x.id)===String(tid));if(!t)return;
   const all=DB.get('deliverables');
   t.deliverables.forEach(d=>{all.push({...d,id:DB.uid(),projectId:pid,deliveredCount:0,status:'Not started',progress:0})});
   await DB.set('deliverables',all);

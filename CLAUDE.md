@@ -513,6 +513,27 @@ project had one (checked 2026-11-28), so nothing existing changes.
   and Construction phases".
 - Guarded by `test/tests/141-deliverable-periods.test.js` (fails on the old code).
 
+### Deliverable templates are saved for the team (DEV, Dec 2026, Jeff)
+Seen in F12 on LIVE: every visit to Deliverables → Template library posted to
+`/rest/v1/undefined` (404, "Could not find the table 'public.undefined'") —
+the cache name `templates` had no Supabase table. So an edited / new / deleted
+template was gone on reload, and `applyTpl` read the built-in `TEMPLATES`, so
+Apply never used an edited one either.
+- `sql/2026-12-01_deliverable_templates.sql`: `pi_deliverable_templates`
+  (name, icon, sort_order, deliverables jsonb), staff-only (anon revoked; the
+  restrictive rule copies the aal2 condition from `pi_projects`, so the same
+  file is right on DEV and LIVE), seeded with the four built-ins only into an
+  empty table. Applied to DEV 2026-12-01; **paste on LIVE before the code
+  release**. Does NOT touch `pi_deliverables`: Apply COPIES items, nothing
+  links a deliverable back to a template.
+- `getTpls()` = the stored rows (by `sort_order`), else the built-in
+  `TEMPLATES` (shown, never written just by viewing); the first save writes
+  all of them so none disappear. The editor works on a copy (`S.tplDraft`,
+  `tplEdit` / `tplCancel` / `tplSave`, awaited) — it used to write on every
+  field change, and a NEW template could get no rows (looked up as `'__new__'`).
+- Apply's dialog and `applyTpl` use `getTpls()`.
+- Guarded by `test/tests/142-deliverable-templates.test.js` (fails on the old code).
+
 ### NEPA checklist: compact panel, editable dates, In progress, N/A (DEV, Nov 2026, Jeff)
 Designed with Jeff on the canvas mockup (Nov 22). `_nepaPanelHTML(proj)` (block
 `// ── NEPA CHECKLIST` before `renderDelAll`) replaced the long grouped list on

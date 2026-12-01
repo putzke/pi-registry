@@ -1,16 +1,16 @@
-// Project hotlines stay on DEV (Jeff, 2026-10-24): the rest of develop went to
-// LIVE without them. HOTLINE_ON = CC_ENV !== 'live' in index.html and
-// mobile.html. Off: no hotline table is read, and there is no nav item, view or
+// Project hotlines stayed on DEV (Jeff, 2026-10-24) until their LIVE release
+// (2026-12-01): HOTLINE_ON is now true in index.html and mobile.html. The
+// switch stays, so they can be hidden again with one line. Off: no hotline table is read, and there is no nav item, view or
 // Settings card — even if a hotline row were somehow in the cache.
 const fs = require('fs'), path = require('path');
 module.exports = {
-  name: 'hotline switch — off on LIVE: no tables read, no nav, view or Settings card',
+  name: 'hotline switch — on everywhere; switched off: no tables read, no nav, view or Settings card',
   async run({ t }) {
     t.seed();
     const root = path.join(__dirname, '..', '..');
     for (const f of ['index.html', 'mobile.html']) {
       const src = fs.readFileSync(path.join(root, f), 'utf8');
-      t.ok(/var HOTLINE_ON = CC_ENV !== 'live';/.test(src), `${f}: the switch follows the environment`);
+      t.ok(/var HOTLINE_ON = true;/.test(src), `${f}: the hotline is released (on everywhere)`);
       t.ok(/HOTLINE_ON\|\|HOTLINE_TABLES\.indexOf\(t\)<0/.test(src), `${f}: boot skips the hotline tables when off`);
     }
 

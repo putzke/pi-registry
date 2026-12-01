@@ -785,7 +785,8 @@ if (CC_ENV === 'dev') (function () {
 // Project hotlines stay on DEV until Jeff releases them (2026-10-24: the rest of
 // develop went live without them). Off on LIVE = no hotline tables are read, and
 // no nav item, view or Settings card. A var so a test can switch it off.
-var HOTLINE_ON = CC_ENV !== 'live';
+// Released to LIVE 2026-12-01 (Jeff). Set back to CC_ENV !== 'live' to hide it again.
+var HOTLINE_ON = true;
 const HOTLINE_TABLES = ['hotlines','hotline_extensions','hotline_messages','hotline_calls','hotline_settings'];
 const SUPA_URL = CC_SUPA.url;
 // ── MIGRATION NOTE ─────────────────────────────────────────────────

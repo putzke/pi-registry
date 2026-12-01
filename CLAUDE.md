@@ -4212,6 +4212,17 @@ test on a NEW Twilio number — Sunrise's current hotlines are Microsoft Teams
 numbers, which can be ported out (porting PIN in Teams admin) or forwarded
 to Twilio; decide at go-live.
 
+## The hotline is RELEASED to LIVE (2026-12-01)
+`HOTLINE_ON = true` in index.html and mobile.html (test 98). Done the same day:
+Twilio Business Profile approved; DEV moved to a second number,
+**(385) 340-1460** (DEV `pi_hotlines` id 1; test voicemail #90 worked);
+the four LIVE function secrets saved by Jeff (`TWILIO_ACCOUNT_SID`,
+`TWILIO_AUTH_TOKEN` = the PRIMARY auth token, `RESEND_API_KEY` = a new
+LIVE-only Resend key, `APP_BASE_URL`). Still to do: the LIVE hotline in
+Settings, then point (801) 683-1089 at the LIVE function; SHAKEN/STIR, Voice
+Integrity and CNAM for 683-1089; a TwiML Bin fallback on 683-1089; Twilio
+auto-recharge. To hide the hotline again: `HOTLINE_ON = CC_ENV !== 'live'`.
+
 ## Release 2026-10-24: everything on develop EXCEPT the hotline
 `var HOTLINE_ON = CC_ENV !== 'live'` (index.html + mobile.html, right after the
 ENVIRONMENT block, which stays byte-identical). Off = the hotline tables

@@ -513,7 +513,7 @@ project had one (checked 2026-11-28), so nothing existing changes.
   and Construction phases".
 - Guarded by `test/tests/141-deliverable-periods.test.js` (fails on the old code).
 
-### Deliverable templates are saved for the team (DEV, Dec 2026, Jeff)
+### Deliverable templates are saved for the team (LIVE, Dec 2026, Jeff)
 Seen in F12 on LIVE: every visit to Deliverables → Template library posted to
 `/rest/v1/undefined` (404, "Could not find the table 'public.undefined'") —
 the cache name `templates` had no Supabase table. So an edited / new / deleted
@@ -523,8 +523,8 @@ Apply never used an edited one either.
   (name, icon, sort_order, deliverables jsonb), staff-only (anon revoked; the
   restrictive rule copies the aal2 condition from `pi_projects`, so the same
   file is right on DEV and LIVE), seeded with the four built-ins only into an
-  empty table. Applied to DEV 2026-12-01; **paste on LIVE before the code
-  release**. Does NOT touch `pi_deliverables`: Apply COPIES items, nothing
+  empty table. Applied to DEV and LIVE 2026-12-01 (LIVE verified: 4
+  templates, RLS on, anon refused, aal2 rule); released to LIVE the same day. Does NOT touch `pi_deliverables`: Apply COPIES items, nothing
   links a deliverable back to a template.
 - `getTpls()` = the stored rows (by `sort_order`), else the built-in
   `TEMPLATES` (shown, never written just by viewing); the first save writes

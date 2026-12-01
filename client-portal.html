@@ -883,7 +883,8 @@ function nepaBanner(p) {
   let tone, code, title;
   if (post) {
     tone = 'post'; code = cls && cls !== 'N/A' ? cls : 'NEPA';
-    title = 'Post-NEPA · Construction Phase';
+    // A CE approved while the project is still in design is not "construction".
+    title = /construction/i.test(stage) ? 'Post-NEPA · Construction Phase' : 'NEPA cleared · Post-NEPA';
   } else if (cls === 'CE') {
     tone = 'ce';  code = 'CE';  title = 'Categorical Exclusion (CE)';
   } else if (cls === 'EA') {

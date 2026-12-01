@@ -534,6 +534,25 @@ Apply never used an edited one either.
 - Apply's dialog and `applyTpl` use `getTpls()`.
 - Guarded by `test/tests/142-deliverable-templates.test.js` (fails on the old code).
 
+### NEPA classification, stage and phase untangled (DEV, Dec 2026, Jeff)
+Seen on LIVE: PIN 23317 had Phase "CatEx / CE" but NEPA Classification N/A, so
+no CE checklist showed — the classification sat in a collapsed section. Three
+overlaps removed (no LIVE project used the NEPA fields; 23317 was the only
+"CatEx / CE" phase, set back to Design by Jeff):
+- `NEPA_STAGES` (next to `saveProj`) is the one list: CE = Pre-NEPA / CE in
+  progress / CE approved / Post-NEPA; EA and EIS keep their steps; **no "N/A"
+  stage** (N/A is a classification). `_nepaStageValue` opens an old "CE" stage
+  as "CE in progress" and an old CE post-NEPA stage as "CE approved /
+  Post-NEPA"; anything else unlisted is offered as-is (`_nepaStageOptions`).
+- `PROJECT_PHASES` dropped "CatEx / CE" (project dialog and commitment
+  dialog); `_phaseOptions(cur)` still offers a project's old phase so a save
+  never changes it silently.
+- The NEPA / Compliance section is always open, with a hint that CE / EA / EIS
+  adds that checklist to Deliverables.
+- Portal `nepaBanner`: a post-NEPA stage without "construction" reads "NEPA
+  cleared · Post-NEPA" (it said "Construction Phase" for a CE approved in design).
+- Guarded by `test/tests/143-nepa-stage-and-phase.test.js` (fails on the old code).
+
 ### NEPA checklist: compact panel, editable dates, In progress, N/A (DEV, Nov 2026, Jeff)
 Designed with Jeff on the canvas mockup (Nov 22). `_nepaPanelHTML(proj)` (block
 `// ── NEPA CHECKLIST` before `renderDelAll`) replaced the long grouped list on

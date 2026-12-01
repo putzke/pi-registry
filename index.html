@@ -11634,7 +11634,7 @@ function openProjModal(id){
     <div class="fr"><label>Client / agency</label><input id="f-pc2" value="${p.client||''}" list="dl-clients" autocomplete="off"><datalist id="dl-clients">${clientOpts}</datalist></div>
     <div class="fr"><label>Project type</label><select id="f-pty">${['Roadway','Bridge','Transit','Trail / Active transport','Drainage','Water','Wastewater','Water Resource Planning','Utility','Municipal Development','Environmental Assessment','Master Plan','Other'].map(t=>`<option${p.type===t?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="fr"><label>County / region</label><input id="f-pco" value="${p.county||''}" list="dl-counties" autocomplete="off"><datalist id="dl-counties">${countyOpts}</datalist></div>
-    <div class="fr"><label>Phase</label><select id="f-pph">${['Planning','CatEx / CE','NEPA / Environmental','Design','Precon','Construction','Closeout','Community Outreach','Survey / Data Collection','Analysis','Draft Plan / Public Comment','Final Adoption'].map(t=>`<option${p.phase===t?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="fr"><label>Phase</label><select id="f-pph">${_phaseOptions(p.phase).map(t=>`<option${p.phase===t?' selected':''}>${escHtml(t)}</option>`).join('')}</select></div>
     <div class="fr"><label>Status</label><select id="f-pst">${['Active','On hold','Complete','Cancelled'].map(t=>`<option${p.status===t?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="fr"><label>PI Lead <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--fog)">(from Settings → PI team)</span></label><select id="f-plead">${_leadOptionsHTML(p.lead)}</select>${_leadHistoryHTML(p)}${(DB.get('projects')||[]).length&&!window._leadCols?'<div style="font-size:11px;color:var(--amber,#e8a020);margin-top:4px">Not saved yet: run sql/2026-10-09_team_and_project_lead.sql in Supabase first.</div>':''}</div>
   </div>
@@ -11645,11 +11645,12 @@ function openProjModal(id){
     <div class="fr"><label>End date</label><input type="date" id="f-ped" value="${p.endDate||''}"></div>
     <div id="precon-date-wrap"><div class="fr"><label>Precon date</label><input type="date" id="f-ppd" value="${p.preconDate||''}"></div></div>
   </div>
-  <div class="fsec" style="cursor:pointer;user-select:none" onclick="var b=document.getElementById('nepa-section');var a=document.getElementById('nepa-arrow');b.style.display=b.style.display==='none'?'':'none';a.textContent=b.style.display===''?'▾':'▸'"><span id="nepa-arrow">${(p.nepaClassification&&p.nepaClassification!=='N/A')?'▾':'▸'}</span> NEPA / Compliance <span style="font-weight:400;font-size:11px;color:var(--fog);text-transform:none;letter-spacing:0">(optional)</span></div>
-  <div id="nepa-section" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}">
+  <div class="fsec">NEPA / Compliance</div>
+  <div class="nepa-hint" style="font-size:12px;color:var(--fog);margin:-4px 0 8px">Pick CE, EA or EIS to add that NEPA checklist to this project's Deliverables. Leave N/A when there is no NEPA document.</div>
+  <div id="nepa-section">
     <div class="fgrid fg2f">
       <div class="fr"><label>NEPA Classification</label><select id="f-pnc" onchange="_updateNepaStages(this.value)">${['N/A','CE','EA','EIS'].map(t=>`<option${(p.nepaClassification||'N/A')===t?' selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="fr" id="nepa-stage-wrap" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}"><label>Current NEPA Stage</label><select id="f-pns">${(()=>{const ST={CE:['Pre-NEPA','CE','Post-NEPA / Construction','N/A'],EA:['Pre-NEPA','EA - Scoping','EA - Draft','EA - Final / FONSI','Post-NEPA / Construction','N/A'],EIS:['Pre-NEPA','EIS - Scoping','EIS - DEIS','EIS - FEIS','EIS - ROD','Post-NEPA / Construction','N/A']};const opts=ST[p.nepaClassification]||['Pre-NEPA','CE','EA - Scoping','EA - Draft','EA - Final / FONSI','EIS - Scoping','EIS - DEIS','EIS - FEIS','EIS - ROD','Post-NEPA / Construction','N/A'];return opts.map(t=>`<option${(p.nepaStage||'Pre-NEPA')===t?' selected':''}>${t}</option>`).join('');})()}</select></div>
+      <div class="fr" id="nepa-stage-wrap" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}"><label>Current NEPA Stage</label><select id="f-pns">${_nepaStageOptions(p.nepaClassification,p.nepaStage).map(t=>`<option${_nepaStageValue(p.nepaClassification,p.nepaStage)===t?' selected':''}>${escHtml(t)}</option>`).join('')}</select></div>
     </div>
   </div>
   <div class="fsec">Project website <span style="font-weight:400;font-size:11px;color:var(--fog);text-transform:none;letter-spacing:0">(optional — adds "Project website updates" to the PI report)</span></div>
@@ -11665,19 +11666,41 @@ function openProjModal(id){
   <button class="btn" onclick="closeM()">Cancel</button>
   <button class="btn btn-primary" onclick="saveProj()">Save project</button>`,true);
 }
+// Project phase = where the project is in its life cycle. "CatEx / CE" left
+// the list (Dec 2026, Jeff): a CE is the NEPA Classification, not a phase. A
+// project still holding an old phase keeps it — it is offered so a save never
+// changes it silently.
+const PROJECT_PHASES=['Planning','NEPA / Environmental','Design','Precon','Construction','Closeout','Community Outreach','Survey / Data Collection','Analysis','Draft Plan / Public Comment','Final Adoption'];
+function _phaseOptions(cur){ return cur&&PROJECT_PHASES.indexOf(cur)<0 ? PROJECT_PHASES.concat([cur]) : PROJECT_PHASES.slice(); }
+// Where the NEPA document stands, per classification. No "N/A" stage (N/A is a
+// classification), and the CE stages say what they mean — the old "CE" stage
+// only repeated the classification (Dec 2026, Jeff).
+const NEPA_STAGES={
+  CE:['Pre-NEPA','CE in progress','CE approved / Post-NEPA'],
+  EA:['Pre-NEPA','EA - Scoping','EA - Draft','EA - Final / FONSI','Post-NEPA / Construction'],
+  EIS:['Pre-NEPA','EIS - Scoping','EIS - DEIS','EIS - FEIS','EIS - ROD','Post-NEPA / Construction']
+};
+// An older stored stage shown as its new name; anything else not on the list
+// is kept and offered as-is.
+function _nepaStageValue(cls,stage){
+  var st=String(stage||''), list=NEPA_STAGES[cls]||[];
+  if(!st||/^n\/?a$/i.test(st)) return list[0]||'';
+  if(cls==='CE'&&st==='CE') return 'CE in progress';
+  if(cls==='CE'&&/post-?nepa/i.test(st)&&list.indexOf(st)<0) return 'CE approved / Post-NEPA';
+  return st;
+}
+function _nepaStageOptions(cls,stage){
+  var list=(NEPA_STAGES[cls]||[]).slice(), cur=_nepaStageValue(cls,stage);
+  if(cur&&list.length&&list.indexOf(cur)<0) list.push(cur);
+  return list;
+}
 function _updateNepaStages(cls){
-  const ST={
-    CE:['Pre-NEPA','CE','Post-NEPA / Construction','N/A'],
-    EA:['Pre-NEPA','EA - Scoping','EA - Draft','EA - Final / FONSI','Post-NEPA / Construction','N/A'],
-    EIS:['Pre-NEPA','EIS - Scoping','EIS - DEIS','EIS - FEIS','EIS - ROD','Post-NEPA / Construction','N/A']
-  };
   const wrap=document.getElementById('nepa-stage-wrap');
   const sel=document.getElementById('f-pns');
   if(!wrap||!sel) return;
   if(!cls||cls==='N/A'){wrap.style.display='none';return;}
   wrap.style.display='';
-  const opts=ST[cls]||[];
-  sel.innerHTML=opts.map(s=>`<option>${s}</option>`).join('');
+  sel.innerHTML=(NEPA_STAGES[cls]||[]).map(s=>`<option>${escHtml(s)}</option>`).join('');
 }
 async function saveProj(){
   const v=id=>document.getElementById(id)?.value||'';
@@ -28954,7 +28977,7 @@ function openCommModal(id) {
       <div class="fr"><label>Project phase at time of commitment</label>
         <select id="f-cphase">
           <option value="">— Not specified —</option>
-          ${['Planning','CatEx / CE','NEPA / Environmental','Design','Precon','Construction','Closeout','Community Outreach','Survey / Data Collection','Analysis','Draft Plan / Public Comment','Final Adoption'].map(ph=>`<option value="${ph}" ${c.phase===ph?'selected':''}>${ph}</option>`).join('')}
+          ${_phaseOptions(c.phase).map(ph=>`<option value="${escHtml(ph)}" ${c.phase===ph?'selected':''}>${escHtml(ph)}</option>`).join('')}
         </select>
       </div>
       <div class="fr"><label>Source / how commitment was made</label>

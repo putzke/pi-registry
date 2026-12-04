@@ -134,6 +134,29 @@ module.exports = {
       t.eq(rowW.ugrc_address, '1164 W 1400 N, Apple Valley, 84737', 'and the county address comes back');
       t.ok(calls.length && !calls.some(w => w.includes("'1313'")), 'a number with letters is never cut down to its digits (that could match another county\'s parcel)');
 
+      // ── Check now inside the open dialog, then Save: coordinates must survive ──
+      // (DEV, Dec 2026: the dialog's blank Latitude/Longitude boxes were saved
+      // back over the coordinates Check now had just written.)
+      await addParcel('12-047-9011');
+      await app.page.waitForTimeout(800);
+      const idM = await idFor('12-047-9011');
+      await app.page.route('**/services1.arcgis.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        features: [{ attributes: { PARCEL_ID: '120479011', OWN_TYPE: 'Private' },
+          geometry: { rings: [[[-113.1, 37.1], [-113.1, 37.2], [-113.0, 37.2], [-113.0, 37.1], [-113.1, 37.1]]] } }],
+      }) }));
+      const boxes = await app.page.evaluate(async id => {
+        openParcelModal(id);
+        await _ugrcReconcileFromModal(id);
+        const out = { lat: document.getElementById('f-pclat').value, lng: document.getElementById('f-pclng').value };
+        await saveParcel();
+        return out;
+      }, idM);
+      await app.page.waitForTimeout(800);
+      const rowM = (await t.sql(`select * from pi_parcels where id=$1`, [idM]))[0];
+      t.eq(boxes.lat, '37.15', 'Check now fills the dialog\'s Latitude box');
+      t.eq(rowM.latitude, '37.15', 'saving the dialog after Check now keeps the latitude');
+      t.eq(rowM.longitude, '-113.05', 'saving the dialog after Check now keeps the longitude');
+
       // ── the table badge and modal panel reflect state without a reload ──
       const badges = await app.page.evaluate(() => {
         const rows = [...document.querySelectorAll('#main table.dtable tbody tr')];

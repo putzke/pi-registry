@@ -4956,6 +4956,13 @@ pi_parcels row** — that stays 2b's job. `_ugrcReconcileParcel` /
   `CoParcel_URL` (the county's parcel viewer) — not used yet. A `LIKE` search
   on the layer is slow (it scans the state); exact `IN` is quick.
   Guarded by tests 44 and 45 (fail on the old code).
+- **Check now in the parcel dialog fills its coordinate boxes (Dec 2026).**
+  Seen on DEV (PIN 23317): every parcel matched but none got coordinates. The
+  backfill WAS saved, but the open dialog's Latitude/Longitude boxes stayed
+  blank and its Save wrote them back as ''. `_ugrcReconcileFromModal` now puts
+  the coordinates in the boxes (only when both are blank); they are rounded to
+  6 decimals. No dwelling or address is needed: the point is the middle of
+  the parcel's shape. Guarded by test 44 (fails on the old code).
 - **OWN_TYPE is not an owner name and never will be from this layer** — UGRC's
   own documentation says owner identity is withheld from parcel GIS sharing
   by design (a county data-sales protection). `ugrc_own_type` is a

@@ -27677,6 +27677,19 @@ function _parcNumKey(v){ return String(v||'').toLowerCase().replace(/[\s\-.\/_]/
 function _ugrcNormalizeApn(raw){
   return String(raw||'').replace(/[^0-9]/g,'');
 }
+// What to ask UGRC for (Dec 2026, Jeff): counties number parcels differently.
+// Weber stores digits only ("120470001" for a typed "12-047-0001"), but
+// Washington County keeps letters and dashes ("AV-1313-A"), and stripping
+// those left "1313" — no match, and a digits-only number could collide with
+// another county's parcel. So: the number exactly as typed (trimmed, upper
+// case) first; the digits-only form ONLY when the typed number has no
+// letters. Still exact matching — never a wildcard.
+function _ugrcApnCandidates(raw){
+  var typed = String(raw||'').trim().toUpperCase(), out = [];
+  if (typed) out.push(typed);
+  if (!/[A-Z]/.test(typed)) { var d = _ugrcNormalizeApn(typed); if (d && out.indexOf(d) < 0) out.push(d); }
+  return out;
+}
 
 // Bounding-box centroid of the outer ring, NOT a true polygon centroid — cheap
 // and stable enough to place a marker. This is a FALLBACK location only, used
@@ -27701,9 +27714,11 @@ function _ugrcCentroid(geometry){
 // not reach UGRC is not evidence the parcel is missing from county records.
 // This app has paid for that exact confusion once already (see the sbGet
 // strict-mode note in CLAUDE.md) and is not repeating it here.
-async function _ugrcQueryByApn(apn){
+async function _ugrcQueryByApn(apns){
+  if (!Array.isArray(apns)) apns = [apns];
+  var where = 'PARCEL_ID IN (' + apns.map(function(a){ return "'" + String(a).replace(/'/g, "''") + "'"; }).join(',') + ')';
   var url = UGRC_PARCELS_URL
-    + '?where=' + encodeURIComponent("PARCEL_ID='" + apn + "'")
+    + '?where=' + encodeURIComponent(where)
     + '&outFields=' + encodeURIComponent('PARCEL_ID,PARCEL_ADD,PARCEL_CITY,PARCEL_ZIP,OWN_TYPE')
     + '&returnGeometry=true&outSR=4326&f=json';
   var r = await fetch(url);
@@ -27712,8 +27727,10 @@ async function _ugrcQueryByApn(apn){
   if (j.error) throw new Error('UGRC error: ' + (j.error.message || j.error.code || 'unknown'));
   var feats = j.features || [];
   if (!feats.length) return null; // a real answer: zero features, genuinely not found
-  var a = feats[0].attributes || {};
-  var pt = _ugrcCentroid(feats[0].geometry);
+  // The number as typed wins over the digits-only fallback.
+  var hit = feats.find(function(f){ return String((f.attributes||{}).PARCEL_ID||'').toUpperCase() === String(apns[0]); }) || feats[0];
+  var a = hit.attributes || {};
+  var pt = _ugrcCentroid(hit.geometry);
   return {
     ownType: a.OWN_TYPE || '',
     address: [a.PARCEL_ADD, a.PARCEL_CITY, a.PARCEL_ZIP].filter(Boolean).join(', '),
@@ -27732,8 +27749,8 @@ async function _ugrcReconcileParcel(id){
   // the same reason.
   var rec = (_syncCache['parcels']||[]).find(function(p){ return String(p.id)===String(id); });
   if (!rec) return null;
-  var apn = _ugrcNormalizeApn(rec.parcelNumber);
-  if (!apn) { showToast('No parcel number to match against.', 'warn'); return null; }
+  var apn = _ugrcApnCandidates(rec.parcelNumber);
+  if (!apn.length) { showToast('No parcel number to match against.', 'warn'); return null; }
 
   var result;
   try { result = await _ugrcQueryByApn(apn); }
@@ -27929,7 +27946,7 @@ async function _ugrcQueryPolygon(path){
   if (j.error) throw new Error('UGRC error: ' + (j.error.message || j.error.code || 'unknown'));
   var feats = (j.features || []).map(function(f){
     var a=f.attributes||{}, pt=_ugrcCentroid(f.geometry);
-    return { apn: _ugrcNormalizeApn(a.PARCEL_ID), ownType: a.OWN_TYPE || '',
+    return { apn: String(a.PARCEL_ID||'').trim(), ownType: a.OWN_TYPE || '',
              address: [a.PARCEL_ADD, a.PARCEL_CITY, a.PARCEL_ZIP].filter(Boolean).join(', '),
              lat: pt ? pt.lat : null, lng: pt ? pt.lng : null,
              path: _ugrcRingToPath(f.geometry) };
@@ -27937,15 +27954,16 @@ async function _ugrcQueryPolygon(path){
   return { features: feats, exceededTransferLimit: !!j.exceededTransferLimit };
 }
 
-// Both sides normalized to digits-only before comparing — the same rule 2a's
-// APN matching uses, so a dashed local entry and UGRC's undashed PARCEL_ID
-// are recognized as the same parcel rather than looking like two.
+// Both sides compared by _parcNumKey (separators dropped, letters KEPT), so a
+// dashed local "12-047-0001" and UGRC's "120470001" are one parcel, while
+// Washington County's "AV-1313-A" and "AV-1313-B" stay two (digits-only made
+// both "1313" — Dec 2026).
 function _ugrcDiffUntracked(features, projId){
   var tracked = new Set((DB.get('parcels')||[])
     .filter(function(p){ return String(p.projectId)===String(projId); })
-    .map(function(p){ return _ugrcNormalizeApn(p.parcelNumber); })
+    .map(function(p){ return _parcNumKey(p.parcelNumber); })
     .filter(Boolean));
-  return features.filter(function(f){ return !tracked.has(f.apn); });
+  return features.filter(function(f){ return !tracked.has(_parcNumKey(f.apn)); });
 }
 
 function _mvUntrackedHTML(list, capped){
@@ -28076,10 +28094,10 @@ async function _mvImportUntracked(){
   var all = DB.get('parcels')||[];
   var existing = new Set(all
     .filter(function(p){ return String(p.projectId)===String(projId); })
-    .map(function(p){ return _ugrcNormalizeApn(p.parcelNumber); }));
+    .map(function(p){ return _parcNumKey(p.parcelNumber); }));
   var added=0, skipped=0, imported=[];
   checked.forEach(function(f){
-    if (!f.apn || existing.has(f.apn)) { skipped++; return; }
+    if (!f.apn || existing.has(_parcNumKey(f.apn))) { skipped++; return; }
     all.push({
       id: DB.uid(), projectId: projId, parcelNumber: f.apn,
       situsAddress: f.address||'', latitude: f.lat!=null?String(f.lat):'', longitude: f.lng!=null?String(f.lng):'',
@@ -28087,7 +28105,7 @@ async function _mvImportUntracked(){
       notes:'Imported from UGRC — parcel number is the county’s raw APN; reformat if this project uses a different style.',
       ugrcOwnType: f.ownType||null, ugrcAddress: f.address||null, ugrcMatched:true, ugrcCheckedAt:new Date().toISOString()
     });
-    existing.add(f.apn);
+    existing.add(_parcNumKey(f.apn));
     imported.push(f);
     added++;
   });

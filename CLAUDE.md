@@ -4942,6 +4942,20 @@ pi_parcels row** — that stays 2b's job. `_ugrcReconcileParcel` /
   "verify endpoints" in the abstract — it's that **a live 200 response proves
   nothing about coverage**, and search-result corroboration cannot substitute
   for decoding the actual extent of whatever the URL turns out to point at.
+- **Counties number parcels differently — ask as typed first (Dec 2026, Jeff).**
+  Seen on LIVE: every Apple Valley (Washington County) parcel read "Not found
+  in county GIS records". Weber stores digits only (`120470001`), Washington
+  keeps letters and dashes (`AV-1313-A`, confirmed in the layer), and the
+  digits-only rule searched for `1313` — which could also match an unrelated
+  parcel elsewhere. `_ugrcApnCandidates` asks `PARCEL_ID IN ('AV-1313-A')` —
+  the number as typed (trimmed, upper case), plus the digits-only form ONLY
+  when the number has no letters; the typed match wins. Discovery keeps the
+  county's own number (`apn` = raw `PARCEL_ID`) and compares with
+  `_parcNumKey` (letters kept), so AV-1313-A and AV-1313-B stay two parcels.
+  The layer also carries `ACCOUNT_NUM` (the county account number) and
+  `CoParcel_URL` (the county's parcel viewer) — not used yet. A `LIKE` search
+  on the layer is slow (it scans the state); exact `IN` is quick.
+  Guarded by tests 44 and 45 (fail on the old code).
 - **OWN_TYPE is not an owner name and never will be from this layer** — UGRC's
   own documentation says owner identity is withheld from parcel GIS sharing
   by design (a county data-sales protection). `ugrc_own_type` is a

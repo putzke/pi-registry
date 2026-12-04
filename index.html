@@ -10872,12 +10872,39 @@ function renderHotline(el){
   const calls=allCalls.filter(c=>recent(c.createdAt)||toDecide.includes(c));
   const mine=pending.filter(_hotIsMine), unassigned=pending.filter(m=>!m.assignedTo);
   let who=S.hotWho||(mine.length?'mine':'all');
-  const shown=tab==='calls'?[]:tab==='pending'
-    ?(who==='mine'?mine:who==='unassigned'?unassigned:pending).slice().sort((a,b)=>String(a.receivedAt).localeCompare(String(b.receivedAt)))
-    :all.filter(m=>m.status!=='pending'&&inScope(m)&&recent(m.receivedAt));
-  const hidden=tab==='calls'?allCalls.length-calls.length:tab==='closed'?all.filter(m=>m.status!=='pending'&&inScope(m)).length-shown.length:0;
+  // History shows voicemails or calls (S.hotHistKind); "Calls to log" shows
+  // only the calls still waiting for Log / Don't log.
+  const histKind=S.hotHistKind==='calls'?'calls':'vm';
+  const order=S.hotOrder==='newest'?'newest':'oldest';
+  const byAge=(x,y)=>order==='newest'?String(y.receivedAt).localeCompare(String(x.receivedAt)):String(x.receivedAt).localeCompare(String(y.receivedAt));
+  const shown=tab==='pending'?(who==='mine'?mine:who==='unassigned'?unassigned:pending).slice().sort(byAge)
+    :tab==='closed'&&histKind==='vm'?all.filter(m=>m.status!=='pending'&&inScope(m)&&recent(m.receivedAt)):[];
+  const hidden=tab!=='closed'?0:histKind==='calls'?allCalls.length-calls.length:all.filter(m=>m.status!=='pending'&&inScope(m)).length-shown.length;
   const projs=DB.get('projects')||[];
-  const chip=(k,label,n)=>`<button class="btn btn-sm${who===k?' btn-primary':''}" onclick="setHotFilter('hotWho','${k}')">${label} (${n})</button>`;
+  // Two layers that must not look alike: tabs (where you are) and a labelled
+  // "Show" filter (what part of that tab). Counts are work waiting — red when
+  // there is some, grey at zero; History has none because nothing there is owed.
+  const count=n=>`<span class="hot-count${n?' hot-count-on':''}" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:11px;font-weight:700;text-align:center;background:${n?'#c0392b':'rgba(255,255,255,.1)'};color:${n?'#fff':'var(--fog)'}">${n}</span>`;
+  const tabBtn=(k,label,n)=>`<button type="button" role="tab" aria-selected="${tab===k}" class="hot-tab${tab===k?' on':''}" data-tab="${k}" onclick="setHotFilter('hotTab','${k}')" style="background:none;border:0;border-bottom:3px solid ${tab===k?'var(--sky-lt)':'transparent'};margin-bottom:-1px;padding:8px 2px 10px;font:inherit;font-size:14px;font-weight:${tab===k?700:500};color:${tab===k?'var(--white)':'var(--slate)'};cursor:pointer">${label}${n==null?'':count(n)}</button>`;
+  const seg=(key,cur,opts)=>`<div class="hot-seg" role="group" style="display:inline-flex;border:1px solid var(--border-md);border-radius:var(--radius);overflow:hidden">${opts.map(([k,label],i)=>`<button type="button" aria-pressed="${cur===k}" class="hot-seg-btn${cur===k?' on':''}" data-k="${k}" onclick="setHotFilter('${key}','${k}')" style="border:0;${i?'border-left:1px solid var(--border-md);':''}padding:6px 12px;font:inherit;font-size:12px;cursor:pointer;background:${cur===k?'var(--steel)':'transparent'};color:${cur===k?'var(--white)':'var(--mist)'};font-weight:${cur===k?600:400}">${label}</button>`).join('')}</div>`;
+  const lbl=t=>`<span style="font-size:12px;color:var(--fog)">${t}</span>`;
+  const selStyle='font-size:12px';
+  let filterRow='';
+  if(tab==='pending') filterRow=`${lbl('Show')}${seg('hotWho',who,[['mine','Assigned to me · '+mine.length],['unassigned','Unassigned · '+unassigned.length],['all','Everyone · '+pending.length]])}
+      <span style="flex:1"></span>${lbl('Sort')}<select id="hot-order" style="${selStyle}" onchange="setHotFilter('hotOrder',this.value)"><option value="oldest"${order==='oldest'?' selected':''}>Oldest first</option><option value="newest"${order==='newest'?' selected':''}>Newest first</option></select>`;
+  else if(tab==='closed') filterRow=`${lbl('Show')}${seg('hotHistKind',histKind,[['vm','Voicemails'],['calls','Calls']])}
+      ${lbl('Period')}<select id="hot-range" style="${selStyle}" onchange="setHotFilter('hotRange',this.value)">${HOT_RANGES.map(([v,l])=>`<option value="${v}"${range===v?' selected':''}>${l}</option>`).join('')}</select>
+      ${lbl('Group')}<select id="hot-group" style="${selStyle}" onchange="setHotFilter('hotGroup',this.value)">${[['','None'],['date','By date'],['caller','By caller']].map(([v,l])=>`<option value="${v}"${_hotGroupBy()===v?' selected':''}>${l}</option>`).join('')}</select>
+      <span style="flex:1"></span>${lbl('Click a column heading to sort')}`;
+  // Nothing assigned to me, but others are waiting: say so and offer them.
+  const othersWaiting=who==='mine'&&!shown.length?(unassigned.length?['unassigned',unassigned.length+' unassigned '+(unassigned.length===1?'voicemail is':'voicemails are')+' waiting']:pending.length?['all',pending.length+' '+(pending.length===1?'voicemail is':'voicemails are')+' waiting for others']:null):null;
+  const emptyMsg=tab==='pending'?(who==='mine'?'Nothing assigned to you.':who==='unassigned'?'No unassigned voicemails.':'Nothing waiting.')
+    +(othersWaiting?` ${othersWaiting[1]} — <a href="#" onclick="setHotFilter('hotWho','${othersWaiting[0]}');return false" style="color:var(--sky-lt)">show ${othersWaiting[0]==='unassigned'?'them':'everyone’s'}</a>.`:'')
+    :tab==='calls'?'No calls waiting to be logged. Calls you answer from a hotline, and calls placed with 📞 New call, come here to log or skip.'
+    :histKind==='calls'?(hidden?'No calls in this period.':'No calls yet.'):(hidden?'Nothing logged or dismissed in this period.':'No logged or dismissed voicemails yet.');
+  const listHTML=tab==='calls'?(toDecide.length?_hotHistoryTable(toDecide.map(_hotCallRow)):'')
+    :tab==='closed'?(histKind==='calls'?(calls.length?_hotHistoryTable(calls.map(_hotCallRow)):''):(shown.length?_hotHistoryTable(shown.map(_hotClosedRow)):''))
+    :shown.map(_hotCardHTML).join('');
   el.innerHTML=`<div class="topbar"><div class="topbar-title">Hotline inbox</div>
       <div class="topbar-acts" id="hot-tools" style="margin-left:10px">
       ${_hotActiveLines().length?`<button class="btn btn-primary btn-sm" onclick="hotNewCall()" title="Call any number from a hotline — Twilio rings your phone first">📞 New call</button>`:''}
@@ -10885,25 +10912,14 @@ function renderHotline(el){
       </div><div class="topbar-sp"></div>
     </div>
     <div class="content" style="display:block;overflow-y:auto"><div style="padding:18px 24px;max-width:980px">
-      <div style="font-size:12px;color:var(--fog);margin-bottom:12px">Voicemails from the project hotlines, and calls placed from them. Nothing counts as an interaction until you log it.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
-        <button class="btn btn-sm${tab==='pending'?' btn-primary':''}" onclick="setHotFilter('hotTab','pending')">Waiting (${pending.length})</button>
-        <button class="btn btn-sm${tab==='closed'?' btn-primary':''}" onclick="setHotFilter('hotTab','closed')">Logged &amp; dismissed</button>
-        <button class="btn btn-sm${tab==='calls'?' btn-primary':''}" onclick="setHotFilter('hotTab','calls')">Calls${toDecide.length?' ('+toDecide.length+' to decide)':''}</button>
-        ${tab==='pending'?`<span style="width:1px;height:20px;background:rgba(255,255,255,.15);margin:0 6px"></span>${chip('mine','Mine',mine.length)}${chip('unassigned','Unassigned',unassigned.length)}${chip('all','All',pending.length)}<span style="font-size:11px;color:var(--fog);margin-left:6px">Oldest first</span>`:''}
+      <div style="font-size:12px;color:var(--fog);margin-bottom:10px">Voicemails from the project hotlines, and calls placed from them. Nothing counts as an interaction until you log it.</div>
+      <div id="hot-tabs" role="tablist" style="display:flex;gap:26px;border-bottom:1px solid var(--border-md);margin-bottom:12px">
+        ${tabBtn('pending','Voicemails to review',pending.length)}${tabBtn('calls','Calls to log',toDecide.length)}${tabBtn('closed','History',null)}
       </div>
-      ${tab!=='pending'?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--fog)">
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;color:var(--mist)">Show
-          <select id="hot-range" onchange="setHotFilter('hotRange',this.value)">${HOT_RANGES.map(([v,l])=>`<option value="${v}"${range===v?' selected':''}>${l}</option>`).join('')}</select></label>
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;color:var(--mist)">Group
-          <select id="hot-group" onchange="setHotFilter('hotGroup',this.value)">${[['','None'],['date','By date'],['caller','By caller']].map(([v,l])=>`<option value="${v}"${_hotGroupBy()===v?' selected':''}>${l}</option>`).join('')}</select></label>
-        <span>· Click a column heading to sort</span>
-        ${hidden?`<span>· ${hidden} older ${hidden===1?'row':'rows'} hidden — choose a longer period to see ${hidden===1?'it':'them'}</span>`:''}</div>`:''}
-      <div id="hot-list">${tab==='calls'?(calls.length?_hotHistoryTable(calls.map(_hotCallRow))
-          :'<div style="font-size:13px;color:var(--fog);padding:24px 0">No calls yet. Calls you answer from a hotline, and calls placed with 📞 New call, show here to log or skip.</div>')
-        :shown.length?(tab==='pending'?shown.map(_hotCardHTML).join(''):_hotHistoryTable(shown.map(_hotClosedRow)))
-        :`<div style="font-size:13px;color:var(--fog);padding:24px 0">${tab==='pending'?'Nothing waiting'+(who==='mine'?' for you':'')+'.':hidden?'Nothing logged or dismissed in this period.':'No logged or dismissed voicemails yet.'}</div>`}</div>
-      ${tab==='closed'?`<div style="font-size:11px;color:var(--fog);margin-top:12px">Recordings are removed ${HOT_AUDIO_KEEP_DAYS} days after a voicemail is logged or dismissed; the transcript stays. Voicemails dismissed as ${HOT_JUNK_REASONS.map(r=>'“'+escHtml(r)+'”').join(' or ')} are deleted after ${HOT_JUNK_KEEP_DAYS} days. Everything else is kept.</div>`:''}
+      ${filterRow?`<div id="hot-filters" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${filterRow}</div>`:''}
+      ${hidden?`<div style="font-size:11px;color:var(--fog);margin:-4px 0 8px">${hidden} older ${hidden===1?'row':'rows'} hidden — choose a longer period to see ${hidden===1?'it':'them'}</div>`:''}
+      <div id="hot-list">${listHTML||`<div class="hot-empty" style="font-size:13px;color:var(--fog);padding:24px 0">${emptyMsg}</div>`}</div>
+      ${tab==='closed'&&histKind==='vm'?`<div style="font-size:11px;color:var(--fog);margin-top:12px">Recordings are removed ${HOT_AUDIO_KEEP_DAYS} days after a voicemail is logged or dismissed; the transcript stays. Voicemails dismissed as ${HOT_JUNK_REASONS.map(r=>'“'+escHtml(r)+'”').join(' or ')} are deleted after ${HOT_JUNK_KEEP_DAYS} days. Everything else is kept.</div>`:''}
     </div></div>`;
 }
 // A transcript can arrive before its "finished" signal, and that signal can
@@ -10941,16 +10957,15 @@ function _hotCardHTML(m){
         <div style="font-size:11px;color:var(--fog);margin-top:2px">${escHtml(_hotWhen(m.receivedAt))} · ${escHtml(h?h.name:'Hotline')}${ext}${_hotWaitPill(m)}</div>
         <div style="font-size:12px;color:var(--slate);margin-top:4px">${proj}</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap">
-        <label style="font-size:11px;color:var(--fog);display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">Assigned to <select onchange="hotReassign('${escHtml(m.id)}',this.value)" style="font-size:12px">${opts}</select></label>
-      </div>
     </div>
-    ${matches.length?`<div style="font-size:12px;color:var(--sky-lt);margin-top:8px">Number matches ${matches.map(s=>escHtml(_hotMatchLabel(s,m.projectId))).join('; ')} — suggested when you log it.</div>`:''}
+    ${matches.length?`<div class="hot-match" style="font-size:12px;color:var(--sky-lt);margin-top:8px"><span style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:9px;background:var(--sky-dim);color:var(--sky-lt);margin-right:6px">Suggested contact</span>Number matches ${matches.map(s=>escHtml(_hotMatchLabel(s,m.projectId))).join('; ')} — suggested when you log it.</div>`:''}
     ${tr}${audio}
-    <div style="display:flex;gap:8px;margin-top:12px">
+    <div class="hot-acts" style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
       <button class="btn btn-primary btn-sm" onclick="hotLog('${escHtml(m.id)}')">Log as interaction</button>
       ${_hotCanCallBack(m)?`<button class="btn btn-sm" onclick="hotCallBack('${escHtml(m.id)}')" title="Twilio rings your phone, then connects you from the hotline number">📞 Call back</button>`:''}
       <button class="btn btn-sm" onclick="hotDismiss('${escHtml(m.id)}')">Dismiss…</button>
+      <span style="flex:1"></span>
+      <label style="font-size:11px;color:var(--fog);display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">Assigned to <select onchange="hotReassign('${escHtml(m.id)}',this.value)" style="font-size:12px">${opts}</select></label>
     </div>
   </div>`;
 }
@@ -11278,7 +11293,7 @@ async function _hotCallAfterLog(opts, interactionId){
 }
 function hotDismiss(id){
   S.hotDismissId=id;
-  openM('Dismiss voicemail',`<div style="font-size:13px;color:var(--mist);margin-bottom:10px">A dismissed voicemail never becomes an interaction. It stays in “Logged &amp; dismissed” with the reason.</div>
+  openM('Dismiss voicemail',`<div style="font-size:13px;color:var(--mist);margin-bottom:10px">A dismissed voicemail never becomes an interaction. It stays in the inbox’s History, with the reason.</div>
     <div class="fr"><label>Reason</label><select id="f-hd-reason">${HOT_DISMISS_REASONS.map(r=>`<option>${escHtml(r)}</option>`).join('')}</select>
       <div style="font-size:11px;color:var(--fog);margin-top:4px">${HOT_JUNK_REASONS.map(r=>'“'+escHtml(r)+'”').join(' and ')} are deleted after ${HOT_JUNK_KEEP_DAYS} days; every other reason is kept.</div></div>
     <div class="fr"><label>Note <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--fog)">(optional)</span></label><input id="f-hd-note" maxlength="200"></div>`,

@@ -417,8 +417,8 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
     <div class="proj-selector">
       <span class="proj-selector-label">Showing</span>
       <select id="hot-who" onchange="renderHotline()">
-        <option value="mine">Mine &amp; unassigned</option>
-        <option value="all">All waiting</option>
+        <option value="mine">Assigned to me &amp; unassigned</option>
+        <option value="all">Everyone’s</option>
       </select>
     </div>
     <div class="content" style="gap:14px;overflow-y:auto" id="hot-body"></div>
@@ -457,7 +457,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
         </button>
       </div>
       <div class="sheet-body">
-        <div style="font-size:13px;color:var(--text2);line-height:1.5">A dismissed voicemail never becomes an interaction. It stays under “Logged &amp; dismissed” on the desktop, with the reason.</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.5">A dismissed voicemail never becomes an interaction. It stays in the hotline History on the desktop, with the reason.</div>
         <div class="form-group">
           <label class="form-label">Reason</label>
           <select class="form-input form-select" id="hot-dis-reason"></select>
@@ -3228,13 +3228,14 @@ function renderHotline(){
   const body=document.getElementById('hot-body'); if(!body) return;
   const who=(document.getElementById('hot-who')||{}).value||'mine';
   const msgs=_hotWaiting(who), calls=_hotMyCallsToDecide();
-  const head=t=>`<div style="font-size:14px;font-weight:700;color:var(--text)">${t}</div>`;
+  // Same names and red/grey counts as the desktop inbox tabs.
+  const head=(t,n)=>`<div class="hot-head" style="font-size:14px;font-weight:700;color:var(--text)">${t}<span class="hot-count${n?' hot-count-on':''}" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:11px;font-weight:700;text-align:center;background:${n?'#c0392b':'rgba(127,127,127,.18)'};color:${n?'#fff':'var(--text3)'}">${n}</span></div>`;
   body.innerHTML=
-    (calls.length?`<div style="display:flex;flex-direction:column;gap:10px">${head('Calls to decide ('+calls.length+')')}
+    (calls.length?`<div style="display:flex;flex-direction:column;gap:10px">${head('Calls to log',calls.length)}
         <div style="font-size:12px;color:var(--text3);margin-top:-4px">Hotline calls you made or answered — log each one, or don’t.</div>
         ${calls.map(_hotCallCardHTML).join('')}</div>`:'')
-    +`<div style="display:flex;flex-direction:column;gap:10px">${head('Voicemails waiting ('+msgs.length+')')}
-        ${msgs.length?msgs.map(_hotCardHTML).join(''):`<div class="card" style="padding:18px;font-size:14px;color:var(--text3)">Nothing waiting${who==='mine'?' for you':''}.</div>`}</div>`
+    +`<div style="display:flex;flex-direction:column;gap:10px">${head('Voicemails to review',msgs.length)}
+        ${msgs.length?msgs.map(_hotCardHTML).join(''):`<div class="card" style="padding:18px;font-size:14px;color:var(--text3)">${who==='mine'?'Nothing assigned to you or unassigned.':'Nothing waiting.'}</div>`}</div>`
     +`<div style="text-align:center;padding:10px 0 6px;font-size:13px;color:var(--text3);line-height:1.8">
         Reassigning, history and hotline settings are on the desktop.<br>
         <button class="btn-ghost" style="font-size:13px" onclick="showScreen('screen-home')">Dashboard</button> ·

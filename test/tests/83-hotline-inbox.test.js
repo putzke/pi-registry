@@ -2,7 +2,7 @@
 //
 //  - The nav item appears once a hotline exists; its badge counts voicemails
 //    waiting on me plus unassigned ones.
-//  - Mine / Unassigned / All; oldest first; a general-mailbox message shows
+//  - Assigned to me / Unassigned / Everyone; oldest first; a general-mailbox message shows
 //    whatever project is in scope.
 //  - "Log as interaction" opens the ordinary dialog PREFILLED (project, date,
 //    Phone, Incoming, transcript, a "Call back" follow-up to the assignee,
@@ -350,9 +350,9 @@ module.exports = {
       await app.page.evaluate(id => hotCallSkip(String(id)), call2.id);
       t.eq((await t.sql(`select outcome from pi_hotline_calls where id=$1`, [call2.id]))[0].outcome, 'not_logged', 'Don’t log records the choice');
       t.eq((await t.sql(`select count(*)::int n from pi_interactions`))[0].n, ints2, '…and creates no interaction');
-      await app.page.evaluate(() => setHotFilter('hotTab', 'calls'));
+      await app.page.evaluate(() => { S.hotHistKind = 'calls'; setHotFilter('hotTab', 'closed'); });
       const rows = await app.page.evaluate(() => [...document.querySelectorAll('.hot-call')].map(r => r.textContent));
-      t.ok(rows.length === 2 && /Not logged/.test(rows[0]) && /Logged/.test(rows[1]) && /by PUT/.test(rows[1]), 'the Calls tab lists each call, who placed it and what was decided');
+      t.ok(rows.length === 2 && /Not logged/.test(rows[0]) && /Logged/.test(rows[1]) && /by PUT/.test(rows[1]), 'History → Calls lists each call, who placed it and what was decided');
       // ── The history table: toolbar beside the title, sortable, groupable ─
       const tb = await app.page.evaluate(() => { const t = document.querySelector('.topbar'); const kids = [...t.children];
         return { tools: kids.findIndex(k => k.id === 'hot-tools'), sp: kids.findIndex(k => k.classList.contains('topbar-sp')), proj: !!document.querySelector('#hot-tools #hot-proj') }; });
@@ -372,7 +372,7 @@ module.exports = {
         values ('inbound',$1,$2,'+18015550142','+18015550177','PUT','putzke@demo.test','CA${'9'.repeat(32)}','completed',95) returning id`, [h.id, A]);
       await app.page.evaluate(async () => { await _hotReload(); S.projectFilter = null; S.hotTab = 'calls'; setView('hotline'); });
       const inRow = await app.page.evaluate(id => document.querySelector(`.hot-call[data-id="${id}"]`)?.textContent || '', String(ac.id));
-      t.ok(/Answered call to Region One/.test(inRow) && /answered by PUT/.test(inRow) && /1:35/.test(inRow) && /Not decided yet/.test(inRow), 'the Calls tab shows the answered call: who took it, how long, not yet decided');
+      t.ok(/Answered call to Region One/.test(inRow) && /answered by PUT/.test(inRow) && /1:35/.test(inRow) && /Not decided yet/.test(inRow), 'Calls to log shows the answered call: who took it, how long, not yet decided');
       await app.page.evaluate(id => hotCallLog(String(id)), ac.id);
       const af = await app.page.evaluate(() => ({ d: document.getElementById('f-idr').value, su: document.getElementById('f-isu').value,
         use: !!document.querySelector('#modal-ov button[onclick^="_hotUseMatch"]'), stake: document.getElementById('f-is').value }));

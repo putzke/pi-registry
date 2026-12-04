@@ -98,9 +98,9 @@ module.exports = {
         values ($1,$2,'+18015550177','+18015550142','PUT','putzke@demo.test','completed', now() - interval '45 days') returning id`, [h.id, A]);
       await t.sql(`insert into pi_hotline_calls (hotline_id, project_id, to_number, ring_number, placed_by, placed_by_email, status, outcome, created_at)
         values ($1,$2,'+18015550178','+18015550142','PUT','putzke@demo.test','completed','not_logged', now() - interval '45 days')`, [h.id, A]);
-      await app.page.evaluate(async () => { await _hotReload(); S.hotRange = null; S.hotGroup = ''; setHotFilter('hotTab', 'calls'); });
+      await app.page.evaluate(async () => { await _hotReload(); S.hotRange = null; S.hotGroup = ''; S.hotHistKind = 'calls'; setHotFilter('hotTab', 'closed'); });
       const calls = await app.page.evaluate(() => [...document.querySelectorAll('#hot-list tr.hot-call')].map(r => r.dataset.id));
-      t.eq(calls, [String(old.id)], 'Calls: an old call still to decide shows; an old decided one is hidden');
+      t.eq(calls, [String(old.id)], 'History → Calls: an old call still to decide shows; an old decided one is hidden');
 
       // ── the inbox runs the clean-up and drops what it deleted ─────────
       await app.page.evaluate(async () => { _hotPurgedAt = 0; await _hotPurgeExpired(); });

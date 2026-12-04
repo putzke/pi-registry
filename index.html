@@ -28949,8 +28949,9 @@ function _rowPrintBuild(opts){
   const title='Right-of-Way Register';
   const label=proj?((proj.pid?proj.pid+' — ':'')+proj.name):'All projects';
   const dateStr=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
-  _openRptPopup(body, title, escHtml(label), dateStr, '', {
-    running:{title:label, sub:'Right-of-Way Register', right:proj?((proj.client||'')+(proj.pid?' · PIN '+proj.pid:'')):'', date:dateStr},
+  // Title block in the body, like every other quick report, so it sits inside
+  // the content margins (Jeff: the running strip ran edge to edge).
+  _openRptPopup(body, title, escHtml(label+(proj&&proj.client?' · '+proj.client:'')), dateStr, '', {
     source:'Cirrus Cc · Right-of-Way Register'});
 }
 

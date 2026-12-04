@@ -1139,6 +1139,24 @@ there was nothing to count.
     read-back must be a REVIEWED import (diff -> human accepts), never
     bidirectional auto-sync — the register is a compliance record and an
     unattended writer has no attribution. Needs an OAuth client ID from Jeff.
+- **The register's bottom line (DEV, Dec 2026, Jeff).** Print register opens a
+  dialog (`printRowRegister` → `_rowPrintGo` → `_rowPrintBuild`) and prints in
+  the quick-report frame (`_openRptPopup`: letterhead, margins, running header):
+  **Parcel register** (one row per parcel: owners, Can sign, **Reached**,
+  notice, status, **Next step**), **Outreach history** (all parcels / only
+  not yet reached / left out: every contact attempt by date, per parcel) and
+  the **Agent briefing** (optional). The mailing list is .xlsx-only now; the
+  .xlsx register gained Reached / Contacts logged / Last contact / Can sign /
+  Next step (+ due, owner) and a fourth sheet, **Outreach history**
+  (`_rowHistCols`/`_rowHistRows`). Rules, next to `printRowRegister`:
+  `_parcIntsFor(p)` = interactions on the project with the parcel's attached
+  people; `_parcReached` = an Incoming / In-person one, or a graded sentiment;
+  `_parcNextStep` = the soonest-due OPEN follow-up on those, else the parcel's
+  **Current status** (the Notes field, renamed in the dialog), else ⚠ No next
+  step. Research tasks are deliberately NOT tracked (Jeff: not interactions,
+  and not what a ROW lead reads); attach whoever you reach (a manager, a
+  relative) to the parcel so their contacts count. Guarded by
+  `test/tests/145-row-register-bottom-line.test.js`; tests 23 and 57 updated.
 - **Deliberately NOT in the PI report, and NOT in the client portal.** In the
   report a map would mean a Static Maps call plus a stored image; if a client
   asks, Print/export is the supplemental attachment. In the portal it would be

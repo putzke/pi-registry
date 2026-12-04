@@ -237,8 +237,11 @@ module.exports = {
       t.ok(/<xf numFmtId="164"[^>]*applyNumberFormat="1"/.test(book['xl/styles.xml']),
            'and a cell style that applies it');
       const dateCells = (book['xl/worksheets/sheet1.xml'].match(/<c r="[A-Z]+\d+" s="3"><v>\d+<\/v><\/c>/g) || []);
-      t.eq(dateCells.length, noticed.length,
-           'every notice date is written as a numeric date cell');
+      // Every date column counts: Notice sent, Last contact and Next step due.
+      const allDates = rows.reg.flatMap(r => rows.regCols.map((h, i) =>
+        ['Notice sent', 'Last contact', 'Next step due'].includes(h) ? r[i] : '')).filter(Boolean);
+      t.eq(dateCells.length, allDates.length,
+           'every date in the register is written as a numeric date cell');
       t.eq(/<is><t[^>]*>\d{4}-\d{2}-\d{2}</.test(book['xl/worksheets/sheet1.xml']), false,
            'and no ISO date is left sitting in the sheet as text');
       const serial = await app.page.evaluate(() =>
@@ -248,50 +251,35 @@ module.exports = {
       t.eq(serial[0], 46085, 'and a real notice date converts correctly');
       t.eq(serial.slice(2), [null, null], 'a blank or junk value is left as text');
 
-      // ── the print view ──────────────────────────────────────────────────
-      await app.page.evaluate(() => printRowRegister());
+      // ── the print view (Dec 2026: letterhead frame; register, outreach
+      // history and agent briefing; the mailing list is .xlsx-only) ───────
+      await app.page.evaluate(() => _rowPrintBuild({hist: 'all', brief: true}));
       await app.page.waitForTimeout(300);
       const printed = await app.page.evaluate(() => {
         const f = document.getElementById('inline-rpt-frame');
         const el = document.getElementById('inline-rpt-overlay');
         return (f && f.getAttribute('srcdoc')) || (el ? el.innerHTML : '');
       });
-      t.ok(/Parcel register/.test(printed) && /Mailing list/.test(printed),
-           'the print view shows both tables');
-      t.ok(/Mailing address/.test(printed), 'including the mailing addresses');
-      t.ok(/No owner identified/.test(printed), 'and the parcel with no owner');
-      t.ok(printed.includes('41.241') && !printed.includes('41.241355'),
-           'and coordinates shortened for reading on screen');
+      t.ok(/Parcel register/.test(printed) && /Outreach history/.test(printed) && /Agent briefing/.test(printed),
+           'the print view has the register, the outreach history and the briefing');
+      t.ok(/class="rpt-frame"/.test(printed), 'in the report frame every quick report uses');
+      t.eq(/Mailing address/.test(printed), false, 'the mailing list is left to the .xlsx');
+      t.ok(/No owner identified/.test(printed), 'the parcel with no owner is flagged');
       t.ok(/Not sent/.test(printed), 'the un-noticed parcel is flagged on paper');
-
-      // ── the printed mailing list drops the parcel-level notice date ──────
-      // Both tables are on one page there, with the register directly above, so
-      // repeating it was width the mailing rows could not spare. The workbook
-      // keeps it: separate tabs, and filtering a blank notice date is how the
-      // next mailing gets built.
-      const shapes = await app.page.evaluate(() => ({
-        fileCols:  _rowMailCols(false).map(c => c.h),
-        printCols: _rowMailCols(false, true).map(c => c.h),
-        fileRow:   _rowMailingRows()[0].length,
-        printRow:  _rowMailingRows(true)[0].length,
-        fileNoOwner:  _rowMailingRows().find(r => /No owner/.test(r.join('|'))).length,
-        printNoOwner: _rowMailingRows(true).find(r => /No owner/.test(r.join('|'))).length,
-      }));
-      t.ok(shapes.fileCols.includes('Notice sent'), 'the workbook keeps the notice date');
-      t.eq(shapes.printCols.includes('Notice sent'), false, 'the printed list drops it');
-      t.ok(shapes.printCols.includes('Parcel status'),
-           'but keeps parcel status — only the column asked about was removed');
-      t.eq(shapes.printRow, shapes.printCols.length, 'printed rows match printed headers');
-      t.eq(shapes.fileRow, shapes.fileCols.length, 'file rows match file headers');
-      // The no-owner placeholder is padded by hand, so it is the row most likely
-      // to fall out of step with a column change.
-      t.eq(shapes.printNoOwner, shapes.printCols.length,
-           'the no-owner row matches the printed headers too');
-      t.eq(shapes.fileNoOwner, shapes.fileCols.length, 'and the file headers');
       t.ok(/03-04-2026/.test(printed), 'dates read mm-dd-yyyy on paper');
       t.eq(/2026-03-04/.test(printed), false, 'and no ISO date survives into the print view');
       t.ok(/color:#b03a2e/.test(printed),
            'and the findings carry weight and colour, so they survive a print');
+
+      // The mailing-list builders still serve the workbook.
+      const shapes = await app.page.evaluate(() => ({
+        fileCols:  _rowMailCols(false).map(c => c.h),
+        fileRow:   _rowMailingRows()[0].length,
+        fileNoOwner:  _rowMailingRows().find(r => /No owner/.test(r.join('|'))).length,
+      }));
+      t.ok(shapes.fileCols.includes('Notice sent'), 'the workbook keeps the notice date');
+      t.eq(shapes.fileRow, shapes.fileCols.length, 'file rows match file headers');
+      t.eq(shapes.fileNoOwner, shapes.fileCols.length, 'and the no-owner row matches too');
 
       t.eq(app.errors, [], 'no page errors during the run');
     } finally {

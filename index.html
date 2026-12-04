@@ -27380,7 +27380,7 @@ function renderParcels(el){
       <select class="fsel" onchange="S.projectFilter=this.value;renderParcels(document.getElementById('main'))">
         <option value="">All projects</option>${projs.map(p=>`<option value="${p.id}"${String(projF)===String(p.id)?' selected':''}>${escHtml(p.pid||'')} — ${escHtml(p.name||'')}</option>`).join('')}
       </select>
-      ${scoped.length?`<button class="btn" onclick="printRowRegister()" title="Parcel register and mailing list, on screen and print-ready. Every parcel in scope — the search and status filters do not apply."><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6V2h8v4"/><rect x="2" y="6" width="12" height="7" rx="1"/><path d="M4 10h8M4 13h5"/></svg>Print register</button>
+      ${scoped.length?`<button class="btn" onclick="printRowRegister()" title="Parcel register, outreach history and agent briefing, print-ready on the letterhead. Every parcel in scope — the search and status filters do not apply. The mailing list is in Export .xlsx."><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6V2h8v4"/><rect x="2" y="6" width="12" height="7" rx="1"/><path d="M4 10h8M4 13h5"/></svg>Print register</button>
       <button class="btn" onclick="exportRowRegisterXlsx()" title="Excel workbook — Parcel register plus a Mailing list with one row per owner and their mailing address. Every parcel in scope, filters do not apply. Imports straight into Google Sheets."><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg>Export .xlsx</button>
       <button class="btn" onclick="ugrcReconcileVisible()" title="Check each parcel below against Utah's statewide county GIS records (UGRC) — confirms the APN exists and cross-checks owner type and address. Respects the current search/status filters; clear them to check everything."><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8a6 6 0 0 1 10.5-4M14 8a6 6 0 0 1-10.5 4M11.5 1.5V4H9M4.5 14.5V12H7"/></svg>Reconcile with UGRC</button>`:''}
       <button class="btn btn-primary" onclick="openParcelModal()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg>Add parcel</button>
@@ -27478,7 +27478,7 @@ function openParcelModal(id){
     <div class="fr"><label>Legal description shared</label><input type="date" id="f-pcld" value="${p.legalDescShared||''}"></div>
     <div class="fr"><label>Design exhibit shared</label><input type="date" id="f-pcex" value="${p.exhibitShared||''}"></div>
   </div>
-  <div class="fr"><label>Notes</label><textarea id="f-pcno" style="height:56px">${escHtml(p.notes||'')}</textarea></div>
+  <div class="fr"><label>Current status <span style="font-weight:400;color:var(--fog)">— a line or two. Contact attempts belong in Interactions; the next step in a follow-up.</span></label><textarea id="f-pcno" style="height:56px" placeholder="e.g. Owner's AZ address bad; letter to registered agent 11/10.">${escHtml(p.notes||'')}</textarea></div>
   <div class="fsec">Property owners &amp; contacts</div>
   <div style="font-size:11px;color:var(--fog);margin:-4px 0 6px">Attach everyone you trace through (property managers too), tick who can sign, and grade how the owner received the conversation — the ROW agents read this before they engage.</div>
   <div id="f-pc-owners">${id?_parcelOwnerRowsHTML(id):'<div style="font-size:12px;color:var(--fog);padding:4px 0">Save the parcel first, then attach its owners.</div>'}</div>`,
@@ -28473,7 +28473,14 @@ function _rowRegCols(withProj){
     {h:'Notice sent',    w:13, date:true},
     {h:'Owners',         w:9},
     {h:'Owner names',    w:34, wrap:true},
-    {h:'Notes',          w:52, wrap:true},
+    {h:'Reached',        w:10},
+    {h:'Contacts logged',w:10},
+    {h:'Last contact',   w:13, date:true},
+    {h:'Can sign',       w:26, wrap:true},
+    {h:'Next step',      w:46, wrap:true},
+    {h:'Next step due',  w:13, date:true},
+    {h:'Next step owner',w:10},
+    {h:'Current status', w:52, wrap:true},
   ]);
 }
 // forPrint drops the parcel-level columns. In the workbook the two sheets are
@@ -28585,8 +28592,13 @@ function _rowRegisterRows(forPrint){
       String(owners.length),
       owners.map(o=>dispName(o.stake)
         +(o.link.ownershipRole&&o.link.ownershipRole!=='Owner'?' ('+o.link.ownershipRole+')':'')).join('; '),
-      p.notes||''
-    ]);
+    ]).concat((function(){
+      const r=_parcReached(p), n=_parcNextStep(p);
+      return [r.reached?'Yes':'Not yet', String(r.n), _rowDate(r.last),
+        _parcSignerNames(p).join('; '),
+        n.kind==='fu'?n.text:'', n.kind==='fu'?_rowDate(n.due):'', n.kind==='fu'?n.owner:'',
+        p.notes||''];
+    })());
   });
 }
 function _rowMailingRows(forPrint){
@@ -28730,66 +28742,216 @@ function exportRowRegisterXlsx(){
   _xlsxBuild([
     {name:'Parcel register', cols:_rowRegCols(withProj),  rows:_rowRegisterRows()},
     {name:'Mailing list',    cols:_rowMailCols(withProj), rows:_rowMailingRows()},
-    {name:'Agent briefing',  cols:_rowBriefCols(withProj), rows:_rowBriefRows()}
+    {name:'Agent briefing',  cols:_rowBriefCols(withProj), rows:_rowBriefRows()},
+    {name:'Outreach history',cols:_rowHistCols(withProj), rows:_rowHistRows()}
   ]).then(function(blob){
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
     a.download=(proj?(proj.pid+'_'):'')+'ROW_Register_'+localToday()+'.xlsx';
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
-    showToast('Exported '+parcels.length+' parcel'+(parcels.length===1?'':'s')+' — two sheets.','ok',3500);
+    showToast('Exported '+parcels.length+' parcel'+(parcels.length===1?'':'s')+' — four sheets.','ok',3500);
   }).catch(function(e){
     console.error('ROW export failed:',e);
     showToast('Export failed: '+e.message,'err',5000);
   });
 }
 
-// Same two tables, on screen and on paper — for anyone who wants to read or
-// hand over the register without opening a spreadsheet.
+// ── ROW register: the bottom line per parcel (Dec 2026, Jeff) ─────────────
+// The ROW lead's question is "has the owner been reached, and if not, how hard
+// did we try?" — answered from what is already logged, never typed twice:
+//   • the contact attempts = interactions on the project with the people
+//     attached to the parcel (owners, heirs, property manager…);
+//   • the next step = the soonest OPEN follow-up on those interactions (a
+//     dated task with an owner, which goes overdue); a parcel with nobody to
+//     contact yet falls back to its Current status (the old Notes field);
+//   • Reached = the owner side replied or met us (an Incoming or In-person
+//     contact), or staff graded how they received it (ROW outreach sentiment).
+// Research tasks are deliberately not tracked here (Jeff: not interactions,
+// and not what a ROW lead reads).
+function _parcIntsFor(p){
+  const ids=new Set(_parcOwners(p.id).map(o=>String(o.stake.id)));
+  return (DB.get('interactions')||[])
+    .filter(i=>String(i.projectId)===String(p.projectId)&&ids.has(String(i.stakeholderId)))
+    .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||_intLoggedOrder(a,b));
+}
+function _parcReached(p){
+  const ints=_parcIntsFor(p);
+  const reply=ints.find(i=>i.direction==='Incoming'||i.direction==='In-person');
+  const graded=_parcOwners(p.id).some(o=>{ const r=_parcOutreach(p.id,o.stake.id); return r&&r.sentiment; });
+  return {reached:!!(reply||graded), n:ints.length,
+          last:ints.length?String(ints[ints.length-1].date||'').slice(0,10):'',
+          firstReply:reply?String(reply.date||'').slice(0,10):''};
+}
+function _parcNextStep(p){
+  const open=_parcIntsFor(p).filter(i=>i.followUp&&!i.followUpDone)
+    .sort((a,b)=>String(a.followUpDue||'9999').localeCompare(String(b.followUpDue||'9999')));
+  if(open.length){
+    const i=open[0], due=String(i.followUpDue||'').slice(0,10);
+    return {kind:'fu', text:i.followUpNote||'Follow-up (no note)', due:due, owner:_fuOwner(i),
+            overdue:!!(due&&due<localToday()), more:open.length-1};
+  }
+  if((p.notes||'').trim()) return {kind:'status', text:p.notes.trim()};
+  return {kind:'none', text:''};
+}
+function _parcSignerNames(p){
+  return _parcOwners(p.id).filter(o=>{ const r=_parcOutreach(p.id,o.stake.id); return r&&r.authorizedSigner; })
+    .map(o=>dispName(o.stake));
+}
+function _rowHistCols(withProj){
+  return (withProj?[{h:'Project', w:14}]:[]).concat([
+    {h:'Parcel #',   w:16},
+    {h:'Date',       w:13, date:true},
+    {h:'Contact',    w:26},
+    {h:'Role',       w:15},
+    {h:'Channel',    w:14},
+    {h:'Direction',  w:11},
+    {h:'Summary',    w:70, wrap:true},
+    {h:'Logged by',  w:10},
+  ]);
+}
+function _rowHistRows(){
+  const {projF,projs,parcels}=_rowExportScope();
+  const out=[];
+  parcels.forEach(p=>{
+    const role={}; _parcOwners(p.id).forEach(o=>{ role[String(o.stake.id)]=o; });
+    _parcIntsFor(p).forEach(i=>{
+      const o=role[String(i.stakeholderId)];
+      out.push((projF?[]:[_rowProjLabel(p,projs)]).concat([p.parcelNumber||'', _rowDate(i.date),
+        o?dispName(o.stake):'', o?(o.link.ownershipRole||'Owner'):'', i.channel||'', i.direction||'',
+        i.summary||'', i.loggedBy||'']));
+    });
+  });
+  return out;
+}
+
+// The printed register (Dec 2026, Jeff): in the report frame every quick
+// report uses (letterhead, margins, running header), in three parts —
+//   1. Parcel register: one row per parcel, the bottom line, portrait-wide;
+//   2. Outreach history: per parcel, every contact attempt by date (all
+//      parcels, only those not yet reached, or left out);
+//   3. Agent briefing: per contact, can sign / sentiment / concerns / docs.
+// The mailing list is a working file and lives in the .xlsx only.
 function printRowRegister(){
-  const {proj,parcels}=_rowExportScope();
+  const {parcels}=_rowExportScope();
   if(!parcels.length){ showToast('No parcels to print.','warn',3000); return; }
-  const st=_parcelStats(S.projectFilter||'');
-  const tbl=(cols,rows)=>'<table><thead><tr>'
-    +cols.map(c=>'<th>'+escHtml(c.h)+'</th>').join('')+'</tr></thead><tbody>'
-    +rows.map(r=>'<tr>'+r.map(function(v){
-      const t=v==null?'':String(v);
-      // The ⚠ cells are the findings — no owner, no notice. They have to survive
-      // a black-and-white print, so they get weight as well as colour.
-      const st=/^⚠/.test(t) ? ' style="color:#b03a2e;font-weight:700"'
-             : /\(scheduled\)$/.test(t) ? ' style="color:#8a6d1f"' : '';
-      return '<td'+st+'>'+escHtml(t)+'</td>';
-    }).join('')+'</tr>').join('')
-    +'</tbody></table>';
+  const notReached=parcels.filter(p=>!_parcReached(p).reached).length;
+  openM('Print ROW register',
+    '<div style="font-size:12px;color:var(--mist);margin-bottom:12px">Prints with the letterhead chosen on Quick Reports. The mailing list is in Export .xlsx.</div>'
+    +'<div class="fr"><label>Outreach history (every contact attempt, by date)</label>'
+    +'<label style="display:block;font-weight:400"><input type="radio" name="rowp-hist" value="all" checked style="width:auto"> All parcels</label>'
+    +'<label style="display:block;font-weight:400"><input type="radio" name="rowp-hist" value="open" style="width:auto"> Only parcels not yet reached ('+notReached+')</label>'
+    +'<label style="display:block;font-weight:400"><input type="radio" name="rowp-hist" value="none" style="width:auto"> Leave out</label></div>'
+    +'<div class="fr"><label style="font-weight:400"><input type="checkbox" id="rowp-brief" checked style="width:auto"> Include the Agent briefing (can sign, sentiment, concerns, documents shared)</label></div>',
+    '<button class="btn" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="_rowPrintGo()">Print preview</button>');
+}
+function _rowPrintGo(){
+  const h=document.querySelector('input[name="rowp-hist"]:checked');
+  const b=document.getElementById('rowp-brief');
+  const opts={hist:h?h.value:'all', brief:b?b.checked:true};
+  closeM();
+  _rowPrintBuild(opts);
+}
+function _rowPrintBuild(opts){
+  opts=opts||{hist:'all',brief:true};
+  const {proj,projs,parcels}=_rowExportScope();
   const withProj=!S.projectFilter;
-  // With one project in scope its number belongs in the header, said once,
-  // rather than repeated down a column on every row.
-  const title=(proj?(proj.pid?proj.pid+' — ':'')+proj.name:'All projects')
-    +' — Right-of-Way Register';
-  const html='<!DOCTYPE html><html><head><title>'+escHtml(title)+'</title><style>'
-    +'body{font-family:Arial,sans-serif;margin:26px;color:#222}'
-    +'h1{font-size:18px;margin-bottom:3px}h2{font-size:13px;color:#555;font-weight:400;margin:0 0 16px}'
-    +'h3{font-size:14px;margin:22px 0 7px}'
-    +'table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px}'
-    +'th{background:#1A3050;color:#fff;padding:6px 8px;text-align:left;font-size:11px}'
-    +'td{padding:5px 8px;border-bottom:1px solid #eee;vertical-align:top}'
-    +'tr:nth-child(even) td{background:#fafafa}'
-    +'.note{font-size:11px;color:#666;margin:4px 0 0}'
-    +'@media print{h3{page-break-after:avoid}tr{page-break-inside:avoid}}'
-    +'</style></head><body>'
-    +'<h1>'+escHtml(title)+'</h1>'
-    +'<h2>Generated '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
-    +' · '+st.total+' parcels · '+(st.total-st.unownedCt)+' with an owner identified · '
-    +st.noticedCt+' noticed · '+st.ownerCt+' distinct owners</h2>'
-    +'<h3>Parcel register</h3>'+tbl(_rowRegCols(withProj),_rowRegisterRows(true))
-    +'<h3>Mailing list — one row per owner</h3>'+tbl(_rowMailCols(withProj,true),_rowMailingRows(true))
-    +'<p class="note">Mailing addresses are the owner&rsquo;s address of record and may differ from the situs address. '
-    +'Parcels with no owner identified are listed so the gap is visible.</p>'
-    +'<h3>Agent briefing — what PI outreach learned, per contact</h3>'+tbl(_rowBriefCols(withProj),_rowBriefRows(true))
-    +'<p class="note">&ldquo;Can sign&rdquo; marks the party with authority to speak and sign for the parcel. Contacts logged counts every '
-    +'interaction recorded with that person on this project, including calls that led to the right party.</p>'
-    +'</body></html>';
-  showInlineReport(html, title);
+  const today=localToday();
+  const st=_parcelStats(S.projectFilter||'');
+  const D=d=>_rowDateUS(_rowDate(d));
+  const RED='#b03a2e', AMB='#8a6d1f', GRN='#1a7a50', GRY='#666';
+  const sm=(t,c)=>'<div style="font-size:8px;color:'+(c||GRY)+';margin-top:1px">'+t+'</div>';
+  const hdr=t=>'<div style="font-size:11px;font-weight:700;color:#1a3050;text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid #2d7dd2">'+t+'</div>';
+  const tile=(n,l,c)=>'<div style="flex:1;border:1px solid #d8e2ec;border-left:3px solid '+c+';border-radius:5px;padding:6px 10px;background:#f7fafd">'
+    +'<div style="font-size:16px;font-weight:700;color:'+c+'">'+n+'</div><div style="font-size:8px;color:#5a7186;text-transform:uppercase;letter-spacing:.4px">'+l+'</div></div>';
+  const table=(cols,rows)=>'<table><colgroup>'+cols.map(c=>'<col style="width:'+c[1]+'%">').join('')+'</colgroup><thead><tr>'
+    +cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+
+  const model=parcels.map(p=>({p:p, owners:_parcOwners(p.id), r:_parcReached(p), n:_parcNextStep(p), signers:_parcSignerNames(p)}));
+  const reachedCt=model.filter(m=>m.r.reached).length;
+
+  let body='<div style="display:flex;gap:8px;margin:4px 0 8px">'
+    +tile(st.total,'Parcels','#1a3050')
+    +tile((st.total-st.unownedCt)+' / '+st.total,'Owner identified',st.unownedCt?AMB:GRN)
+    +tile(reachedCt+' / '+st.total,'Owner reached',reachedCt===st.total?GRN:AMB)
+    +tile(st.noticedCt+' / '+st.total,'Notice sent',st.noticedCt===st.total?GRN:AMB)
+    +'</div>';
+
+  // 1. Parcel register
+  body+=hdr('Parcel register');
+  const regCols=(withProj?[['Project',8]]:[]).concat([['Parcel',withProj?13:15],['Owner(s)',18],['Can sign',12],['Reached',13],['Notice',9],['Status',9],['Next step',withProj?18:24]]);
+  body+=table(regCols, model.map(m=>{
+    const p=m.p;
+    const own=m.owners.length
+      ? m.owners.map(o=>escHtml(dispName(o.stake))+(o.link.ownershipRole&&o.link.ownershipRole!=='Owner'?' <span style="color:'+GRY+'">('+escHtml(o.link.ownershipRole)+')</span>':'')).join('<br>')
+      : '<span style="color:'+RED+';font-weight:700">⚠ No owner identified</span>';
+    const sign=m.signers.length?m.signers.map(escHtml).join('<br>')
+      :(m.owners.length?'<span style="color:'+RED+';font-weight:700">⚠ Not identified</span>':'—');
+    const reach=m.r.reached
+      ? '<span style="color:'+GRN+';font-weight:700">Yes</span>'+(m.r.firstReply?sm('replied '+D(m.r.firstReply)):'')
+      : '<span style="color:'+(m.r.n?AMB:RED)+';font-weight:700">Not yet</span>'+sm(m.r.n?m.r.n+' attempt'+(m.r.n===1?'':'s')+', last '+D(m.r.last):'no contact logged');
+    const nd=_rowDate(p.noticeDate);
+    const notice=nd?D(nd)+(nd>today?sm('scheduled',AMB):''):'<span style="color:'+RED+';font-weight:700">⚠ Not sent</span>';
+    let next;
+    if(m.n.kind==='fu') next=escHtml(m.n.text)+sm((m.n.due?(m.n.overdue?'<b style="color:'+RED+'">Overdue</b> · due ':'Due ')+D(m.n.due):'No due date')+(m.n.owner?' · '+escHtml(m.n.owner):'')+(m.n.more?' · +'+m.n.more+' more':''));
+    else if(m.n.kind==='status') next=escHtml(m.n.text.length>220?m.n.text.slice(0,217).replace(/\s+\S*$/,'')+'…':m.n.text)+sm('current status');
+    else next='<span style="color:'+RED+';font-weight:700">⚠ No next step</span>';
+    return '<tr>'+(withProj?'<td>'+escHtml(_rowProjLabel(p,projs))+'</td>':'')
+      +'<td><b style="font-family:monospace">'+escHtml(p.parcelNumber||'—')+'</b>'+(p.acquisitionType?sm(escHtml(p.acquisitionType)):'')+(p.situsAddress?sm(escHtml(p.situsAddress)):'')+'</td>'
+      +'<td>'+own+'</td><td>'+sign+'</td><td>'+reach+'</td><td>'+notice+'</td><td>'+escHtml(p.status||'Not started')+'</td><td>'+next+'</td></tr>';
+  }));
+  body+='<div style="font-size:8px;color:'+GRY+';margin-top:4px;line-height:1.5">Reached = the owner side replied or met with us (an incoming or in-person contact), or PI staff recorded how they received the project. '
+    +'Next step = the soonest open follow-up with the parcel&rsquo;s contacts; a parcel with none shows its current status.</div>';
+
+  // 2. Outreach history
+  const histSet=opts.hist==='none'?[]:model.filter(m=>opts.hist==='all'||!m.r.reached);
+  if(histSet.length){
+    body+='<div style="page-break-before:always"></div>'+hdr('Outreach history — every contact attempt, by date');
+    histSet.forEach(m=>{
+      const p=m.p, ints=_parcIntsFor(p);
+      const role={}; m.owners.forEach(o=>{ role[String(o.stake.id)]=o; });
+      body+='<div style="page-break-inside:avoid;margin:10px 0 4px"><div style="font-size:11px;font-weight:700;color:#1a3050">Parcel '+escHtml(p.parcelNumber||'—')
+        +(withProj?' <span style="font-weight:400;color:'+GRY+'">· '+escHtml(_rowProjLabel(p,projs))+'</span>':'')
+        +' <span style="font-weight:400;color:'+(m.r.reached?GRN:AMB)+'">· '+(m.r.reached?'Reached':'Not yet reached')+'</span></div>'
+        +((p.notes||'').trim()?'<div style="font-size:9px;color:#444;margin:2px 0 4px;white-space:pre-wrap"><b>Current status:</b> '+escHtml(p.notes.trim())+'</div>':'')+'</div>';
+      if(!ints.length){ body+='<div style="font-size:9px;color:'+RED+';margin-bottom:8px">No contact attempts logged'+(m.owners.length?'':' — no owner identified')+'.</div>'; return; }
+      body+=table([['Date',10],['Contact',20],['How',14],['Summary',48],['By',8]], ints.map(i=>{
+        const o=role[String(i.stakeholderId)];
+        const dir=i.direction==='Outgoing'?'⬆ out':i.direction==='Incoming'?'⬇ in':(i.direction||'');
+        return '<tr><td style="white-space:nowrap">'+D(i.date)+'</td><td>'+(o?escHtml(dispName(o.stake))+(o.link.ownershipRole&&o.link.ownershipRole!=='Owner'?sm(escHtml(o.link.ownershipRole)):''):'')+'</td>'
+          +'<td>'+escHtml(i.channel||'')+sm(dir)+'</td><td>'+escHtml(i.summary||'')
+          +(i.followUp&&(i.followUpNote||i.followUpDue)?sm('Follow-up: '+escHtml(i.followUpNote||'')+(i.followUpDue?' · due '+D(i.followUpDue):'')+(i.followUpDone?' · resolved':''), i.followUpDone?GRY:AMB):'')
+          +'</td><td>'+escHtml(i.loggedBy||'')+'</td></tr>';
+      }));
+    });
+  }
+
+  // 3. Agent briefing
+  if(opts.brief){
+    body+='<div style="page-break-before:always"></div>'+hdr('Agent briefing — what PI outreach learned, per contact');
+    const rows=[];
+    model.forEach(m=>{
+      const p=m.p;
+      const docs=sm('Legal desc.: '+(p.legalDescShared?D(p.legalDescShared):'—')+' · Exhibit: '+(p.exhibitShared?D(p.exhibitShared):'—'));
+      if(!m.owners.length){ rows.push('<tr><td><b style="font-family:monospace">'+escHtml(p.parcelNumber||'—')+'</b>'+docs+'</td><td colspan="4" style="color:'+RED+';font-weight:700">⚠ No contact identified</td></tr>'); return; }
+      m.owners.forEach((o,ix)=>{
+        const r=_parcOutreach(p.id,o.stake.id)||{};
+        rows.push('<tr><td>'+(ix?'':'<b style="font-family:monospace">'+escHtml(p.parcelNumber||'—')+'</b>'+docs)+'</td>'
+          +'<td>'+escHtml(dispName(o.stake))+(o.stake.org?sm(escHtml(o.stake.org)):'')+sm(escHtml(o.link.ownershipRole||'Owner'))+'</td>'
+          +'<td>'+(r.authorizedSigner?'<b style="color:'+GRN+'">Yes</b>':(m.signers.length?'':'<span style="color:'+RED+';font-weight:700">⚠ No signer yet</span>'))+'</td>'
+          +'<td>'+escHtml(r.sentiment||'Not graded')+'</td><td>'+escHtml(r.concerns||'')+'</td></tr>');
+      });
+    });
+    body+=table([['Parcel',17],['Contact',22],['Can sign',11],['Sentiment',12],['Concerns',38]], rows);
+    body+='<div style="font-size:8px;color:'+GRY+';margin-top:4px">&ldquo;Can sign&rdquo; marks the party with authority to speak and sign for the parcel.</div>';
+  }
+
+  const title='Right-of-Way Register';
+  const label=proj?((proj.pid?proj.pid+' — ':'')+proj.name):'All projects';
+  const dateStr=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  _openRptPopup(body, title, escHtml(label), dateStr, '', {
+    running:{title:label, sub:'Right-of-Way Register', right:proj?((proj.client||'')+(proj.pid?' · PIN '+proj.pid:'')):'', date:dateStr},
+    source:'Cirrus Cc · Right-of-Way Register'});
 }
 
 function renderCommitments(m) {

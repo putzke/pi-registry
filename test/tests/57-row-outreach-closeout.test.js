@@ -126,7 +126,7 @@ module.exports = {
         return { book: await zip.file('xl/workbook.xml').async('string'), s3: !!zip.file('xl/worksheets/sheet3.xml') };
       });
       t.ok(/name="Agent briefing"/.test(xl.book) && xl.s3, 'the .xlsx carries an Agent briefing sheet');
-      t.ok(/Agent briefing/.test(await page.evaluate(() => { let h = ''; const o = window.showInlineReport; window.showInlineReport = x => { h = x; }; printRowRegister(); window.showInlineReport = o; return h; })),
+      t.ok(/Agent briefing/.test(await page.evaluate(() => { let h = ''; const o = window.showInlineReport; window.showInlineReport = x => { h = x; }; _rowPrintBuild({hist: 'all', brief: true}); window.showInlineReport = o; return h; })),
         'and the printed register has the briefing table');
 
       // ── never the portal ────────────────────────────────────────────────

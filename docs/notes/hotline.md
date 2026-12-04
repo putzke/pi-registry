@@ -513,7 +513,7 @@ contact") was split out of the hotline SQL into
 `sql/2026-10-24_interaction_related_to.sql` so it can go live alone. Guarded
 by `test/tests/98-hotline-off-on-live.test.js`.
 
-## Inbox redesign — tabs + "Show" filter (DEV 2026-12-04, waiting for release)
+## Inbox redesign — tabs + "Show" filter (RELEASED to LIVE 2026-12-04)
 Staff found the old row confusing: six identical buttons (Waiting / Logged &
 dismissed / Calls | Mine / Unassigned / All), two lit at once, "Waiting (3)"
 beside "All (3)", an "Oldest first" that looked clickable, and calls still
@@ -538,3 +538,9 @@ needing Log / Don't log tucked in a history-looking "Calls" tab. Now
   Nav, badges and the opening screen unchanged.
 Guarded by `test/tests/146-hotline-inbox-layout.test.js`; tests 83 and 86
 open History → Calls where they used the old Calls tab.
+
+**Scheduled recording clean-up — deferred (Jeff, 2026-12-04).** Recordings
+past `audio_purge_after` and old junk voicemails are still removed only when
+someone opens the inbox (`_hotPurgeExpired`, at most hourly). A nightly job
+(pg_cron → function) is wanted "at a later date" — before other firms use
+the app. Teams number port: waiting on Sunrise IT (2026-12-04).

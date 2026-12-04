@@ -27762,8 +27762,8 @@ async function _ugrcReconcileParcel(id){
   // layer notes in CLAUDE.md) — an approximate bounding-box centroid fills a
   // blank, it never overwrites a value already on file.
   if (result && result.lat != null && result.lng != null && !(rec.latitude && rec.longitude)) {
-    patch.latitude = String(result.lat);
-    patch.longitude = String(result.lng);
+    patch.latitude = String(+(+result.lat).toFixed(6));   // ~10 cm; drops float noise
+    patch.longitude = String(+(+result.lng).toFixed(6));
   }
   var ok = await sbUpdate('parcels', id, patch);
   if (ok === false) { showToast('Could not save the UGRC result.', 'error'); return null; }
@@ -27849,7 +27849,13 @@ function _ugrcFmtChecked(iso){
 async function _ugrcReconcileFromModal(id){
   var box=document.getElementById('f-pc-ugrc');
   if (box) box.innerHTML='<span style="color:var(--fog)">Checking UGRC…</span>';
-  await _ugrcReconcileParcel(id);
+  var patch = await _ugrcReconcileParcel(id);
+  // The coordinates just saved must also reach the dialog's own boxes, or the
+  // dialog's Save writes its blank boxes back over them (seen on DEV, Dec 2026).
+  if (patch && patch.latitude != null) {
+    var la=document.getElementById('f-pclat'), lo=document.getElementById('f-pclng');
+    if (la && lo && !la.value.trim() && !lo.value.trim()) { la.value=patch.latitude; lo.value=patch.longitude; }
+  }
   var p=(DB.get('parcels')||[]).find(function(x){ return String(x.id)===String(id); });
   if (box && p) box.innerHTML=_ugrcPanelHTML(p);
 }

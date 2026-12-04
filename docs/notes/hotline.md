@@ -486,6 +486,20 @@ Profile (CIRRUS APPS LLC); Voice Integrity (use case Customer Service) and
 CNAM (display name `CIRRUS PUB INFO`; fallback `CIRRUS CC PI` if refused)
 submitted for 683-1089, notifications to info@cirruscc.com. Twilio
 auto-recharge on (2026-12-01). The number stays on one project (48) for now.
+**CNAM APPROVED (Jeff, 2026-12-04)**; Voice Integrity still pending.
+**DEV vs LIVE check, 2026-12-04 — in sync.** Same columns on all five hotline
+tables, `pi_interactions.related_to` and `pi_team_members` (incl.
+`hotline_email`); both function bodies identical (LIVE has CRLF line endings
+and one extra comment); the deployed receiver (LIVE v3, DEV v21) equals
+`supabase/functions/hotline/` apart from `’` written as `’`;
+`hotline-audio` private on both and in the nightly backup's `BUCKETS`.
+Expected differences, leave them: LIVE's policies and storage rule carry the
+aal2 condition; DEV's service_role has Supabase's default table grants (LIVE
+has only what the migrations grant — the receiver never deletes rows or writes
+settings, so nothing needs more); DEV still has the leftover
+`pi_hotline_messages_call_uniq` partial index. LIVE setup at the check: one
+hotline (General Hotline, project 48, Spanish on, assignee PUT), settings row
+present, 4 active team members with a phone and the email on.
 
 ## Release 2026-10-24: everything on develop EXCEPT the hotline
 `var HOTLINE_ON = CC_ENV !== 'live'` (index.html + mobile.html, right after the

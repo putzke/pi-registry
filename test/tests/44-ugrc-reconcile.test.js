@@ -34,8 +34,21 @@ module.exports = {
         const url = new URL(route.request().url());
         const where = url.searchParams.get('where') || '';
         calls.push(where);
-        const m = /PARCEL_ID='(\d+)'/.exec(where);
-        const apn = m ? m[1] : '';
+        // The app asks PARCEL_ID IN ('as typed', 'digits only'); UGRC answers
+        // with whichever exists. Weber-style test parcels exist digits-only,
+        // Washington-style ones exactly as typed.
+        const asked = [...where.matchAll(/'([^']*)'/g)].map(x => x[1]);
+        if (asked.includes('AV-1313-A')) {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+            features: [{ attributes: { PARCEL_ID: 'AV-1313-A', OWN_TYPE: 'Private', PARCEL_ADD: '1164 W 1400 N', PARCEL_CITY: 'Apple Valley', PARCEL_ZIP: '84737' }, geometry: null }],
+          }) });
+        }
+        if (asked.includes('1313')) {   // another county's digits-only parcel: must never be asked for
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+            features: [{ attributes: { PARCEL_ID: '1313', OWN_TYPE: 'State' }, geometry: null }],
+          }) });
+        }
+        const apn = asked.find(x => /^\d+$/.test(x)) || '';
         if (apn === '120479001' || apn === '120479004') {
           // A genuine match, with a small square of geometry to centroid.
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
@@ -106,8 +119,20 @@ module.exports = {
       t.eq(rowD.latitude, '40.1231', 'a coordinate already on file is never overwritten by an approximate centroid');
       t.eq(rowD.longitude, '-111.1231', 'a coordinate already on file is never overwritten by an approximate centroid');
 
-      // ── the request actually asked for the normalized, digits-only APN ───
-      t.ok(calls.some(w => w.includes("PARCEL_ID='120479001'")), 'the query strips dashes before matching against UGRC');
+      // ── the request asks for the number as typed AND its digits-only form ───
+      t.ok(calls.some(w => w.includes("'12-047-9001'") && w.includes("'120479001'")), 'a dashed all-digit number is asked for as typed and with the dashes dropped (Weber stores digits only)');
+
+      // ── Washington County keeps letters: "AV-1313-A" must be asked for as typed ──
+      await addParcel('AV-1313-A');
+      await app.page.waitForTimeout(800);
+      const idW = await idFor('AV-1313-A');
+      calls.length = 0;
+      await app.page.evaluate(id => ugrcReconcileOne(id), idW);
+      await app.page.waitForTimeout(600);
+      const rowW = (await t.sql(`select * from pi_parcels where id=$1`, [idW]))[0];
+      t.eq(rowW.ugrc_matched, true, 'a Washington County number with letters (AV-1313-A) is found');
+      t.eq(rowW.ugrc_address, '1164 W 1400 N, Apple Valley, 84737', 'and the county address comes back');
+      t.ok(calls.length && !calls.some(w => w.includes("'1313'")), 'a number with letters is never cut down to its digits (that could match another county\'s parcel)');
 
       // ── the table badge and modal panel reflect state without a reload ──
       const badges = await app.page.evaluate(() => {

@@ -117,6 +117,20 @@ module.exports = {
       t.eq(found.untracked[0].path[0], { lat: 40.5, lng: -111.9 },
            'the path is built from the ring, in {lat,lng} order matching the rest of the app');
 
+      // ── Washington County numbers keep their letters (Dec 2026) ─────────
+      // Digits-only made AV-1313-A and AV-1313-B both "1313": the untracked
+      // one was hidden as "already tracked", and an import stored "1313".
+      const wash = await app.page.evaluate((pid) => {
+        const all = DB.get('parcels');
+        all.push({ id: 'tmp_w1', projectId: pid, parcelNumber: 'AV-1313-A' });
+        _syncCache.parcels = all;
+        const feats = [{ apn: 'AV-1313-A' }, { apn: 'AV-1313-B' }, { apn: '120471001' }];
+        const out = _ugrcDiffUntracked(feats, pid).map(f => f.apn);
+        _syncCache.parcels = all.filter(p => p.id !== 'tmp_w1');
+        return out;
+      }, projId);
+      t.eq(wash, ['AV-1313-B'], 'AV-1313-A (tracked) is excluded, AV-1313-B is offered as untracked, and Weber matching is unchanged');
+
       // ── check all / uncheck all ─────────────────────────────────────────
       const toggled = await app.page.evaluate(() => {
         _mvSetAllUntracked(false);

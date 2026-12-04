@@ -112,6 +112,12 @@ module.exports = {
       });
       t.ok(/class="rpt-frame"/.test(printed) && /Outreach history/.test(printed), 'Print preview opens the framed register');
 
+      // The report package's running strip sits inside the same content margins.
+      const strip = await app.page.evaluate(() => _rptRunningStrip({title: 'T', sub: 'S', right: 'R', date: 'D'}));
+      t.ok(strip.includes('padding:0 ' + 12 + 'mm'), 'the package running strip has the body side margins');
+      t.eq(/running:/.test(await app.page.evaluate(() => _rowPrintBuild.toString())), false,
+           'the register prints its title block in the body, not as a full-width strip');
+
       t.eq(app.errors, [], 'no page errors');
     } finally {
       await app.close();

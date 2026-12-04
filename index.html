@@ -15880,12 +15880,15 @@ function _rptBrandHeader(modeOverride){
 // orange rule beneath. In <thead>, so it repeats on every printed page.
 function _rptRunningStrip(r){
   if(!r) return '';
-  return '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0"><tr>'
+  // Inside the content margins (Jeff, Dec 2026): the letterhead runs edge to
+  // edge, the strip lines up with the report body below it.
+  return '<div class="rpt-run-strip" style="padding:0 '+RPT_BODY_SIDE_MM+'mm">'
+    +'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0"><tr>'
     +'<td style="border:none!important;padding:0 0 6px!important;vertical-align:bottom!important"><div style="font-size:17px;font-weight:700;color:#1a3a5c;line-height:1.15">'+escHtml(r.title||'')+'</div>'
     +'<div style="font-size:9.5px;color:#555;margin-top:2px">'+escHtml(r.sub||'')+'</div></td>'
     +'<td style="border:none!important;padding:0 0 6px!important;text-align:right;vertical-align:bottom!important;width:42%"><div style="font-size:9.5px;color:#555">'+escHtml(r.right||'')+'</div>'
     +'<div style="font-size:9.5px;color:#555">Report date: '+escHtml(r.date||'')+'</div></td></tr></table>'
-    +'<div style="height:3px;background:#c4551f;margin:0 0 4px"></div>';
+    +'<div style="height:3px;background:#c4551f;margin:0 0 4px"></div></div>';
 }
 // Full-width letterhead footer band. Sunrise mode only (UDOT skips the footer).
 function _rptBrandFooter(){

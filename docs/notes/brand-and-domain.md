@@ -84,7 +84,7 @@ on it too. Order:
    choice (Settings). Data in Supabase is unaffected.
 
 
-## Visual accessibility: text size, Large text, contrast (DEV, Dec 2026, Jeff)
+## Visual accessibility: text size, Large text, contrast (RELEASED 2026-12-04, Jeff)
 Jeff, 2026-12-04: staff found the faint red-on-black hard to read; the app
 should meet WCAG 2.1 AA and the text should be bigger where layout allows.
 The logo / brand corner (top left) was deliberately NOT changed.

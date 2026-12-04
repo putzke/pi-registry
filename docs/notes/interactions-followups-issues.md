@@ -145,7 +145,7 @@ redraws only the linked box (`#iss-pick-linked-box`, `_issPickLinkedHTML`) and
 the clicked row, and scrolls the dialog by however much the linked box grew,
 so the row stays under the pointer. Same test asserts it.
 
-### Follow-ups view: tabs (DEV, Dec 2026, Jeff)
+### Follow-ups view: tabs (RELEASED 2026-12-04, Jeff)
 Same layout as the Hotline inbox, which staff liked. Tabs **Overdue · Coming
 up · Resolved** (`#fu-tabs .fu-tab[data-tab]`, values `overdue` / `upcoming` /
 `resolved` in `S.fuStatus`), counts red / amber / grey. Overdue + Coming up

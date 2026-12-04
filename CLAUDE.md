@@ -1139,7 +1139,7 @@ there was nothing to count.
     read-back must be a REVIEWED import (diff -> human accepts), never
     bidirectional auto-sync — the register is a compliance record and an
     unattended writer has no attribution. Needs an OAuth client ID from Jeff.
-- **The register's bottom line (DEV, Dec 2026, Jeff).** Print register opens a
+- **The register's bottom line (LIVE 2026-12-04, Jeff).** Print register opens a
   dialog (`printRowRegister` → `_rowPrintGo` → `_rowPrintBuild`) and prints in
   the quick-report frame (`_openRptPopup`: letterhead, margins, running header):
   **Parcel register** (one row per parcel: owners, Can sign, **Reached**,
@@ -1157,6 +1157,10 @@ there was nothing to count.
   and not what a ROW lead reads); attach whoever you reach (a manager, a
   relative) to the parcel so their contacts count. Guarded by
   `test/tests/145-row-register-bottom-line.test.js`; tests 23 and 57 updated.
+  The report package's running header strip (`_rptRunningStrip`) got the
+  same side margins as the body (`RPT_BODY_SIDE_MM`) in the same release.
+  SR-59 (PIN 23317, LIVE project 56) was loaded 2026-12-04 from DEV's data;
+  its long pre-update parcel notes are for Jeff to trim to a current status.
 - **Deliberately NOT in the PI report, and NOT in the client portal.** In the
   report a map would mean a Static Maps call plus a stored image; if a client
   asks, Print/export is the supplemental attachment. In the portal it would be

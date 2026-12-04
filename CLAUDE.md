@@ -760,6 +760,16 @@ Jeff's worry: a follow-up assigned to someone who doesn't sign in gets lost.
   under the issue. The issue .docx/print exports are unchanged. Guarded by
   `test/tests/88-issue-linked-int-open.test.js` (verified to fail without it).
 
+### Dialogs with Cancel ignore a click outside (DEV, Dec 2026, Jeff)
+Seen on DEV: an edited interaction summary "didn't save" the first time — the
+server log showed no save was sent at all. A single click on the dimmed
+backdrop closed the dialog and discarded the edit, and nothing on screen told
+that apart from a save. `_modalHasCancel()` (next to `closeM`): a dialog whose
+buttons include "Cancel" closes only by Cancel, the ✕ or its own buttons;
+dialogs without Cancel (read-only, "Close" only) still close on the backdrop.
+No extra prompts or toasts (Jeff). Mobile sheets unchanged. Guarded by
+`test/tests/144-modal-backdrop-cancel.test.js` (fails on the old code).
+
 ### Stakeholder groups: save waits for the real id; one name per project (Nov 2026)
 Reported live: a second group saved with the same name, and Edit on it threw
 "Cannot read properties of undefined (reading 'color')". `_saveGroup` drew the

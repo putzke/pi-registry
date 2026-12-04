@@ -7957,7 +7957,15 @@ function closeM(){document.getElementById('modal-ov').classList.remove('open');S
 // click on the backdrop too, and used to close the dialog mid-edit.
 var _modalDownOnBackdrop=false;
 document.getElementById('modal-ov').addEventListener('mousedown',e=>{_modalDownOnBackdrop=(e.target===e.currentTarget)});
-document.getElementById('modal-ov').addEventListener('click',e=>{if(e.target===e.currentTarget&&_modalDownOnBackdrop)closeM();_modalDownOnBackdrop=false});
+// A dialog with a Cancel button (every edit / save dialog) closes ONLY by
+// Cancel, ✕ or its own buttons — a stray click outside used to throw an edit
+// away with no sign it hadn't been saved (Jeff, Dec 2026). Dialogs without
+// Cancel (read-only views, "Close" only) still close on the backdrop.
+function _modalHasCancel(){
+  return [...document.querySelectorAll('#m-ftr button, #m-body .mftr button')]
+    .some(b=>/^\s*cancel\s*$/i.test(b.textContent||''));
+}
+document.getElementById('modal-ov').addEventListener('click',e=>{if(e.target===e.currentTarget&&_modalDownOnBackdrop&&!_modalHasCancel())closeM();_modalDownOnBackdrop=false});
 
 // STAKEHOLDER MODAL
 async function openStakeModal(id){

@@ -82,3 +82,44 @@ on it too. Order:
 6. **Tell staff:** browser storage is per-address, so on the new address each
    person signs in again and re-enters their Claude API key and letterhead
    choice (Settings). Data in Supabase is unaffected.
+
+
+## Visual accessibility: text size, Large text, contrast (DEV, Dec 2026, Jeff)
+Jeff, 2026-12-04: staff found the faint red-on-black hard to read; the app
+should meet WCAG 2.1 AA and the text should be bigger where layout allows.
+The logo / brand corner (top left) was deliberately NOT changed.
+
+- **Sizes.** Every UI `font-size:Npx` became `calc(Mpx*var(--fs,1))` with one
+  step up for small text: under 12 → 12, 12 → 13, 13 → 14, 14 and up
+  unchanged (body is 14). Done by script over `index.html` (1250 sizes),
+  `mobile.html` (210) and `importer.html` (115). NOT touched in
+  `index.html`: report / print / document builders (the `_rpt*`, `_co*`,
+  `generate*`, `print*`, `export*` family, `renderLivePreview`,
+  `showInlineReport`, `_buildArchiveHTML`, the `.co-*`/`.rpt-frame`/`.rp-`
+  CSS) and any line drawing on `background:#fff`. Those are client
+  documents, laid out to the page. `client-portal.html` is untouched.
+- **Large text.** `--fs` is 1 normally, 1.15 with Large (`CC_TEXT_LARGE`).
+  One `TEXT SIZE (begin)…(end)` script block in each of the three apps
+  (`ccApplyTextSize`), run in `<head>` so there is no flash. Same key
+  `cc_text_size` = `'large'` in all three — one browser, one choice. Desktop:
+  Settings → Your account → Text size (Normal / Large, `setTextSize`).
+  Mobile: a "Large text" button under the dashboard, above "Use full desktop
+  site". Importer: a "Large text" button in the header. Scaling only text (not
+  CSS `zoom`) keeps Google Maps clicks and fixed column widths right.
+- **Contrast — dark desktop.** New tokens `--red-tx:#FF8A80`,
+  `--green-tx:#4CD69A`; `--sky-lt` is now `#7DB8F0` (was #4A9BE8). Every text
+  use of `var(--red)` / `var(--green)` / `#28A870` moved to them (including
+  the issue STATUS_COLORS / PRIORITY_COLORS maps and conditional
+  `color:${…}` expressions). Amber nav badges have navy text (white on amber
+  was 2.2:1). `.btn-success` (Resolve / Fulfil) is `#1B7A50`. Avatar palette
+  `ACOLORS` lightened. `#f87171`, `#e66767`, `#d94040` text brightened.
+  `.btn-primary:hover` is `#2470C4` (white on the new sky-lt would fail).
+  The disabled Tribal nav item carries `aria-disabled="true"`.
+- **Contrast — light apps.** Mobile: `--sky #1E6CC0`, `--green #137049`,
+  `--text3 #5A6576`, new `--amber-tx #9A5B00` for amber text, darker avatar
+  palette. Importer: `--sky #1E6CC0`, `--fog #5B6678`.
+- **Guard:** `test/tests/147-contrast.test.js` (axe-core in
+  `test/package.json`) — every desktop view at normal and Large, every mobile
+  screen, the three importer tabs. 473 failures before, 0 after. Set
+  `CONTRAST_DUMP=<file>` to write the full list when it fails.
+  `test/tests/19-map-parcels.test.js`'s info-window regex accepts the calc().

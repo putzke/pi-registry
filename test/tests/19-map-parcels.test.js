@@ -302,7 +302,7 @@ module.exports = {
       // without an explicit colour disappears. It hit the parcel owner names
       // first; every one of these popups had the same hole.
       const src = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
-      const wrappers = src.match(/font-family:sans-serif;font-size:13px[^"]*/g) || [];
+      const wrappers = src.match(/font-family:sans-serif;font-size:[^;]*;[^"]*/g) || [];
       t.gt(wrappers.length, 3, 'found the info-window content wrappers');
       t.eq(wrappers.filter(w => !/;color:/.test(w)), [],
            'every info-window wrapper sets an explicit text colour');

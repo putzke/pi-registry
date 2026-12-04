@@ -173,6 +173,15 @@ give it a selector and wire it to `S.projectFilter` — nothing else.
 - **Small fixes go straight to live; bigger changes wait (Jeff's rule, Oct 2026).**
   Jeff is the only developer — commit and push without asking. `develop` →
   dev.cirruscc.com; `main` → the live app. See "How we work" under Dev and live.
+- **Text size and contrast (Dec 2026, WCAG 2.1 AA).** Every UI font size is
+  written `font-size:calc(Npx*var(--fs,1))`, never a bare `Npx` — the Large
+  text switch (Settings → Your account; a button on mobile and in the
+  importer; `localStorage cc_text_size`) sets `--fs`. Smallest UI text is
+  12px. Text colours on the dark desktop use the text-safe tokens
+  (`--red-tx`, `--green-tx`, `--sky-lt`), never `var(--red)`/`var(--green)`,
+  which are fills. Client documents (reports, print, PDF, the portal) are
+  exempt. `test/tests/147-contrast.test.js` runs axe-core on every view at
+  both sizes and must find nothing. Details: `docs/notes/brand-and-domain.md`.
 - **Shared lists live in 4 places — update all together.** `index.html`,
   `mobile.html`, and `importer.html` are standalone; none imports the others,
   so any list a user picks from is duplicated — and the importer's embedded

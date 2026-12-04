@@ -53,7 +53,7 @@ module.exports = {
           day: (document.querySelector('#hotline-card-body .rf-day-l span') || {}).textContent };
       });
       t.eq(st.groups, ['account', 'team', 'phone', 'data', 'about', 'danger'], 'Settings is grouped: account, team & access, hotlines, data tools, about, troubleshooting');
-      t.ok(st.chips === 6 && st.cards === 9 && st.ids, 'a chip per group, and all nine cards with their contents kept');
+      t.ok(st.chips === 6 && st.cards === 10 && st.ids, 'a chip per group, and all ten cards (Text size added Dec 2026) with their contents kept');
       t.ok(!st.danger && st.sw <= st.cw + 1, 'no "Danger zone" (nothing there deletes data) and no sideways scrolling');
       t.eq(st.day, 'Sun', 'the business-day boxes are labelled buttons');
       t.eq(app.errors, [], 'no page errors');

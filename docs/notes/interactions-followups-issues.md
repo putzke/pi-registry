@@ -145,6 +145,24 @@ redraws only the linked box (`#iss-pick-linked-box`, `_issPickLinkedHTML`) and
 the clicked row, and scrolls the dialog by however much the linked box grew,
 so the row stays under the pointer. Same test asserts it.
 
+### Follow-ups view: tabs (DEV, Dec 2026, Jeff)
+Same layout as the Hotline inbox, which staff liked. Tabs **Overdue · Coming
+up · Resolved** (`#fu-tabs .fu-tab[data-tab]`, values `overdue` / `upcoming` /
+`resolved` in `S.fuStatus`), counts red / amber / grey. Overdue + Coming up
+= the outstanding set = the sidebar badge (when Show is "Assigned to me"), so
+the counts add up — the old tiles ("Open & overdue", "Overdue of those N")
+existed to explain that they did NOT. Opens on Overdue when anything is late,
+else Coming up. `S.fuStatus='all'` still works (no tab lit); old `'notdue'`
+maps to `upcoming`, old `'open'` to the default.
+Below the tabs a labelled **Show** filter (`#fu-filters .fu-seg-btn`, `S.fuUser`):
+Assigned to me (`_fuIsMine`) / Not assigned (no `followUpAssignedTo` — it
+falls to the logger) / Everyone, each with its outstanding count; with
+nothing of mine outstanding it opens on Everyone. "I logged" was dropped.
+Search stays; sorting is by column heading. Empty tabs offer the other set
+("3 coming up — show them"). Mobile Follow-ups uses the same words: heads
+"Overdue" / "Coming up" with count pills; Showing = "Assigned to me" /
+"Everyone’s". Guarded by `test/tests/21-followups-counts.test.js` (rewritten).
+
 ### Follow-up resolution note (Oct 2026)
 `sql/2026-10-11_followup_resolution_note.sql` adds `pi_interactions.follow_up_resolution`
 (`followUpResolution`) — **must be pasted in the SQL Editor**; until then `toSB`

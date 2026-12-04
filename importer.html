@@ -8,11 +8,26 @@
 <title>Cirrus Cc — Stakeholder Import Tool</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── TEXT SIZE (begin) — the Large text switch. Every UI font size is
+// calc(Npx*var(--fs,1)); Large sets --fs. Same key and value in index.html,
+// mobile.html and importer.html (one browser, one choice).
+var CC_TEXT_LARGE=1.15;
+function ccApplyTextSize(){ var big=false; try{ big=localStorage.getItem('cc_text_size')==='large'; }catch(e){}
+  document.documentElement.style.setProperty('--fs', big?String(CC_TEXT_LARGE):'1'); return big; }
+ccApplyTextSize();
+function ccTextSizeLabels(){ var big=false; try{ big=localStorage.getItem('cc_text_size')==='large'; }catch(e){}
+  document.querySelectorAll('[data-text-size-btn]').forEach(function(b){ b.setAttribute('aria-pressed',String(big)); b.textContent=big?'Normal text':'Large text'; }); }
+function ccToggleTextSize(){ try{ if(localStorage.getItem('cc_text_size')==='large') localStorage.removeItem('cc_text_size'); else localStorage.setItem('cc_text_size','large'); }catch(e){}
+  ccApplyTextSize(); ccTextSizeLabels(); }
+document.addEventListener('DOMContentLoaded', ccTextSizeLabels);
+// ── TEXT SIZE (end)
+</script>
 <style>
 :root{
   --navy:#1A3050;--navy-mid:#FFFFFF;--navy-rim:#F0F4F8;
-  --sky:#2D7DD2;--sky-lt:#1A5FB4;--sky-dim:rgba(45,125,210,.08);
-  --white:#1A202C;--mist:#2D3748;--slate:#4A5568;--fog:#718096;
+  --sky:#1E6CC0;--sky-lt:#1A5FB4;--sky-dim:rgba(45,125,210,.08);
+  --white:#1A202C;--mist:#2D3748;--slate:#4A5568;--fog:#5B6678;
   --amber:#B45309;--amber-lt:rgba(180,83,9,.08);
   --green:#1A7A50;--green-lt:rgba(26,122,80,.08);
   --red:#C0392B;--red-lt:rgba(192,57,43,.08);
@@ -22,36 +37,36 @@
   --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:#F5F7FA;color:var(--white);font-family:var(--font);font-size:13px;overflow-y:auto}
+html,body{min-height:100%;background:#F5F7FA;color:var(--white);font-family:var(--font);font-size:calc(14px*var(--fs,1));overflow-y:auto}
 body{padding:0}
 
 /* LAYOUT */
 .app-header{background:#ffffff;border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;gap:14px}
 .hdr-icon{width:32px;height:32px;border-radius:8px;background:var(--sky);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .hdr-icon svg{width:16px;height:16px}
-.hdr-title{font-size:16px;font-weight:600;letter-spacing:-.2px;color:#0D1B2A}
-.hdr-sub{font-size:11px;color:var(--fog);margin-top:1px}
+.hdr-title{font-size:calc(16px*var(--fs,1));font-weight:600;letter-spacing:-.2px;color:#0D1B2A}
+.hdr-sub{font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:1px}
 .hdr-sp{flex:1}
 .page{max-width:1100px;margin:0 auto;padding:28px 32px;overflow-y:auto}
 
 /* STEPS */
 .steps{display:flex;align-items:center;gap:0;margin-bottom:28px}
-.step{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:12px;color:var(--fog);border-radius:var(--radius);cursor:default}
+.step{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:calc(13px*var(--fs,1));color:var(--fog);border-radius:var(--radius);cursor:default}
 .step.active{color:var(--sky-lt);font-weight:500}
 .step.done{color:var(--green)}
-.step-num{width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.step-num{width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:calc(12px*var(--fs,1));font-weight:600;flex-shrink:0}
 .step.done .step-num{background:var(--green);border-color:var(--green);color:#fff}
 .step.active .step-num{background:var(--sky);border-color:var(--sky);color:#fff}
-.step-arrow{color:var(--fog);margin:0 2px;font-size:10px}
+.step-arrow{color:var(--fog);margin:0 2px;font-size:calc(12px*var(--fs,1))}
 
 /* CARDS */
 .card{background:#FFFFFF;border:1px solid var(--border);border-radius:var(--radius-xl);padding:22px 26px;margin-bottom:18px}
-.card-title{font-size:14px;font-weight:600;margin-bottom:4px}
-.card-sub{font-size:12px;color:var(--slate);margin-bottom:18px;line-height:1.5}
-.sec-t{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--fog);margin-bottom:10px}
+.card-title{font-size:calc(14px*var(--fs,1));font-weight:600;margin-bottom:4px}
+.card-sub{font-size:calc(13px*var(--fs,1));color:var(--slate);margin-bottom:18px;line-height:1.5}
+.sec-t{font-size:calc(12px*var(--fs,1));font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--fog);margin-bottom:10px}
 
 /* BUTTONS */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--radius);border:1px solid var(--border-md);background:rgba(255,255,255,.06);color:var(--mist);font-family:var(--font);font-size:12px;cursor:pointer;font-weight:500;transition:all .1s;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--radius);border:1px solid var(--border-md);background:rgba(255,255,255,.06);color:var(--mist);font-family:var(--font);font-size:calc(13px*var(--fs,1));cursor:pointer;font-weight:500;transition:all .1s;white-space:nowrap}
 .btn:hover{background:rgba(255,255,255,.1);color:var(--white)}
 .btn svg{width:13px;height:13px}
 .btn-primary{background:var(--sky);border-color:var(--sky-lt);color:#fff}
@@ -61,16 +76,16 @@ body{padding:0}
 .btn-danger{background:transparent;border-color:var(--red);color:var(--red)}
 .btn-ghost{background:transparent;border-color:transparent}
 .btn-ghost:hover{background:rgba(255,255,255,.06)}
-.btn-sm{padding:4px 10px;font-size:11px}
-.btn-xs{padding:3px 8px;font-size:11px}
+.btn-sm{padding:4px 10px;font-size:calc(12px*var(--fs,1))}
+.btn-xs{padding:3px 8px;font-size:calc(12px*var(--fs,1))}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 
 /* DROP ZONE */
 .dropzone{border:2px dashed rgba(45,125,210,.4);border-radius:var(--radius-lg);padding:40px 24px;text-align:center;cursor:pointer;transition:all .15s;background:rgba(45,125,210,.04)}
 .dropzone:hover,.dropzone.drag{border-color:var(--sky);background:var(--sky-dim)}
 .dropzone svg{width:36px;height:36px;color:var(--fog);margin-bottom:10px}
-.dropzone-title{font-size:14px;font-weight:500;color:var(--mist);margin-bottom:4px}
-.dropzone-sub{font-size:12px;color:var(--slate)}
+.dropzone-title{font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--mist);margin-bottom:4px}
+.dropzone-sub{font-size:calc(13px*var(--fs,1));color:var(--slate)}
 .dropzone input{display:none}
 
 /* TEMPLATE DOWNLOAD */
@@ -82,20 +97,20 @@ body{padding:0}
 .mapper-grid{display:grid;grid-template-columns:1fr 28px 1fr;gap:0;align-items:center}
 .mapper-row{display:contents}
 .mapper-row:hover .mcol-src,.mapper-row:hover .mcol-arr,.mapper-row:hover .mcol-dst{background:rgba(255,255,255,.03)}
-.mcol-src{padding:7px 12px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);font-size:12px;color:var(--mist);font-family:var(--mono)}
-.mcol-arr{padding:7px 4px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);text-align:center;color:var(--fog);font-size:11px}
+.mcol-src{padding:7px 12px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);font-size:calc(13px*var(--fs,1));color:var(--mist);font-family:var(--mono)}
+.mcol-arr{padding:7px 4px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);text-align:center;color:var(--fog);font-size:calc(12px*var(--fs,1))}
 .mcol-dst{padding:5px 8px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border)}
-.mcol-dst select{width:100%;background:transparent;border:none;color:var(--mist);font-family:var(--font);font-size:12px;outline:none;cursor:pointer;padding:1px 0}
+.mcol-dst select{width:100%;background:transparent;border:none;color:var(--mist);font-family:var(--font);font-size:calc(13px*var(--fs,1));outline:none;cursor:pointer;padding:1px 0}
 .mcol-dst select option{background:var(--navy-mid)}
 .mapper-hdr{display:contents}
-.mhdr{padding:7px 12px;background:var(--navy-rim);border-bottom:1px solid var(--border);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--fog)}
-.preview-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:14px}
-.preview-table th{background:var(--navy-rim);padding:7px 10px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--fog);border-bottom:1px solid var(--border);white-space:nowrap}
-.preview-table td{padding:6px 10px;border-bottom:1px solid var(--border);color:var(--mist);font-size:11px}
+.mhdr{padding:7px 12px;background:var(--navy-rim);border-bottom:1px solid var(--border);font-size:calc(12px*var(--fs,1));font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--fog)}
+.preview-table{width:100%;border-collapse:collapse;font-size:calc(13px*var(--fs,1));margin-top:14px}
+.preview-table th{background:var(--navy-rim);padding:7px 10px;text-align:left;font-size:calc(12px*var(--fs,1));text-transform:uppercase;letter-spacing:.4px;color:var(--fog);border-bottom:1px solid var(--border);white-space:nowrap}
+.preview-table td{padding:6px 10px;border-bottom:1px solid var(--border);color:var(--mist);font-size:calc(12px*var(--fs,1))}
 .preview-table tr:last-child td{border-bottom:none}
 
 /* BADGES */
-.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:calc(12px*var(--fs,1));font-weight:600;white-space:nowrap}
 .b-sky{background:var(--sky-dim);color:var(--sky-lt)}
 .b-green{background:var(--green-lt);color:#1a7a50}
 .b-amber{background:var(--amber-lt);color:#9a6800}
@@ -104,29 +119,29 @@ body{padding:0}
 .b-gray{background:rgba(255,255,255,.07);color:var(--slate)}
 
 /* REVIEW TABLE */
-.review-table{width:100%;border-collapse:collapse;font-size:12px}
-.review-table th{position:sticky;top:0;background:var(--navy-mid);padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--fog);border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;z-index:2}
+.review-table{width:100%;border-collapse:collapse;font-size:calc(13px*var(--fs,1))}
+.review-table th{position:sticky;top:0;background:var(--navy-mid);padding:8px 12px;text-align:left;font-size:calc(12px*var(--fs,1));text-transform:uppercase;letter-spacing:.5px;color:var(--fog);border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;z-index:2}
 .review-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--mist);vertical-align:top}
 .review-table tr.new-row td{background:rgba(40,168,112,.04)}
 .review-table tr.dup-exact td{background:rgba(232,160,32,.05)}
 .review-table tr.dup-fuzzy td{background:rgba(217,64,64,.04)}
 .review-table tr.skip-row td{background:rgba(255,255,255,.02);opacity:.5}
 .action-sel{display:grid;grid-template-columns:1fr 1fr;gap:4px;min-width:190px}
-.action-btn{padding:3px 9px;border-radius:var(--radius);border:1px solid var(--border-md);background:transparent;color:var(--slate);font-family:var(--font);font-size:11px;cursor:pointer;transition:all .1s}
+.action-btn{padding:3px 9px;border-radius:var(--radius);border:1px solid var(--border-md);background:transparent;color:var(--slate);font-family:var(--font);font-size:calc(12px*var(--fs,1));cursor:pointer;transition:all .1s}
 .action-btn:hover{color:var(--white)}
 .action-btn.sel-add{background:var(--green-lt);border-color:var(--green);color:#1a7a50}
 .action-btn.sel-update{background:var(--sky-dim);border-color:var(--sky);color:var(--sky-lt)}
 .action-btn.sel-skip{background:rgba(255,255,255,.04);border-color:var(--border-md);color:var(--slate)}
 .action-btn.sel-link{background:rgba(93,164,207,.15);border-color:var(--sky);color:var(--sky-lt)}
-.match-diff{font-size:11px;color:var(--slate);margin-top:3px}
+.match-diff{font-size:calc(12px*var(--fs,1));color:var(--slate);margin-top:3px}
 .match-diff span.changed{color:var(--amber)}
 .match-diff span.same{color:var(--fog)}
 
 /* SUMMARY */
 .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
 .sum-card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;text-align:center}
-.sum-val{font-size:26px;font-weight:600;margin-bottom:2px}
-.sum-lbl{font-size:11px;color:var(--fog)}
+.sum-val{font-size:calc(26px*var(--fs,1));font-weight:600;margin-bottom:2px}
+.sum-lbl{font-size:calc(12px*var(--fs,1));color:var(--fog)}
 
 /* PROGRESS */
 .prog-bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:10px 0}
@@ -134,8 +149,8 @@ body{padding:0}
 
 /* FORM INLINE */
 .fi-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.fi-lbl{font-size:11px;color:var(--fog);min-width:100px}
-.fi-sel{padding:6px 9px;background:rgba(255,255,255,.05);border:1px solid var(--border-md);border-radius:var(--radius);color:var(--mist);font-family:var(--font);font-size:12px;outline:none}
+.fi-lbl{font-size:calc(12px*var(--fs,1));color:var(--fog);min-width:100px}
+.fi-sel{padding:6px 9px;background:rgba(255,255,255,.05);border:1px solid var(--border-md);border-radius:var(--radius);color:var(--mist);font-family:var(--font);font-size:calc(13px*var(--fs,1));outline:none}
 .fi-sel:focus{border-color:var(--sky)}
 
 /* SCROLLABLE AREA */
@@ -146,7 +161,7 @@ body{padding:0}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18)}
 
 /* ALERT */
-.alert{padding:10px 14px;border-radius:var(--radius);font-size:12px;margin-bottom:14px;display:flex;align-items:flex-start;gap:8px}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:calc(13px*var(--fs,1));margin-bottom:14px;display:flex;align-items:flex-start;gap:8px}
 .alert svg{width:14px;height:14px;flex-shrink:0;margin-top:1px}
 .alert-warn{background:var(--amber-lt);border:1px solid rgba(232,160,32,.3);color:#9a6800}
 .alert-info{background:var(--sky-dim);border:1px solid rgba(45,125,210,.3);color:var(--sky-lt)}
@@ -156,20 +171,20 @@ body{padding:0}
 
 /* IMPORTER TABS */
 .imp-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px;}
-.imp-tab{padding:10px 22px;font-size:13px;font-weight:500;color:var(--fog);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s;user-select:none;}
+.imp-tab{padding:10px 22px;font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--fog);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s;user-select:none;}
 .imp-tab:hover{color:var(--sky);}
 .imp-tab.active{color:var(--sky);border-bottom-color:var(--sky);font-weight:600;}
 .imp-tab-pane{display:none;}
 .imp-tab-pane.active{display:block;}
 /* INT TOGGLE */
 /* INT REVIEW TABLE */
-.int-review-table{width:100%;border-collapse:collapse;font-size:12px;}
-.int-review-table th{position:sticky;top:0;background:var(--navy-mid);padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--fog);border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;z-index:2;}
-.int-review-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--mist);vertical-align:top;font-size:11px;}
+.int-review-table{width:100%;border-collapse:collapse;font-size:calc(13px*var(--fs,1));}
+.int-review-table th{position:sticky;top:0;background:var(--navy-mid);padding:8px 12px;text-align:left;font-size:calc(12px*var(--fs,1));text-transform:uppercase;letter-spacing:.5px;color:var(--fog);border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap;z-index:2;}
+.int-review-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--mist);vertical-align:top;font-size:calc(12px*var(--fs,1));}
 .int-match-ok td{background:rgba(26,122,80,.04);}
 .int-match-warn td{background:rgba(180,83,9,.06);}
 .int-match-err td{background:rgba(192,57,43,.04);opacity:.7;}
-.int-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.int-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:calc(12px*var(--fs,1));font-weight:600;}
 .int-badge-ok{background:var(--green-lt);color:var(--green);}
 .int-badge-warn{background:var(--amber-lt);color:var(--amber);}
 .int-badge-err{background:var(--red-lt);color:var(--red);}
@@ -187,6 +202,7 @@ body{padding:0}
   <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQ2lycnVzIENjIiB2aWV3Qm94PSIwIDAgMjQ4LjM4IDM4IiB3aWR0aD0iMjQ4LjM4IiBoZWlnaHQ9IjM4Ij4KPHBhdGggZD0iTTQuMTIgMjEuNzJWMjEuMDZRNC4xMiAxNy42NyA0LjQ2IDE1LjM3UTQuNzkgMTMuMDcgNS42IDExLjYzUTYuNDIgMTAuMTggNy44MiA5LjQyUTkuMjIgOC42NiAxMS4zNSA4LjM4UTEzLjQ3IDguMTEgMTYuNDYgOC4xMUgyMy4xNVEyNi41NyA4LjExIDI4LjkyIDguNDNRMzEuMjcgOC43NiAzMi43IDkuNzFRMzQuMTQgMTAuNjcgMzQuNzkgMTIuNTJRMzUuNDQgMTQuMzcgMzUuNDQgMTcuNDJIMzIuMjVRMzIuMjUgMTUuMDIgMzEuODIgMTMuNjhRMzEuMzggMTIuMzQgMzAuMzYgMTEuNzRRMjkuMzQgMTEuMTUgMjcuNTggMTEuMDFRMjUuODIgMTAuODYgMjMuMTUgMTAuODZIMTYuNDZRMTQuMDkgMTAuODYgMTIuNDYgMTEuMDFRMTAuODMgMTEuMTUgOS44MSAxMS42NVE4Ljc5IDEyLjE2IDguMjUgMTMuMjZRNy43MSAxNC4zNSA3LjUxIDE2LjI0UTcuMzEgMTguMTQgNy4zMSAyMS4wNlYyMS43MlE3LjMxIDI0LjU0IDcuNTEgMjYuNFE3LjcxIDI4LjI2IDguMjUgMjkuMzhROC43OSAzMC40OSA5LjgxIDMxLjA0UTEwLjgzIDMxLjU4IDEyLjQ2IDMxLjc1UTE0LjA5IDMxLjkyIDE2LjQ2IDMxLjkySDIzLjE1UTI1LjgyIDMxLjkyIDI3LjU4IDMxLjhRMjkuMzQgMzEuNjggMzAuMzYgMzEuMTJRMzEuMzggMzAuNTUgMzEuODIgMjkuMjNRMzIuMjUgMjcuOTEgMzIuMjUgMjUuNTJIMzUuNDRRMzUuNDQgMjguNTggMzQuNzkgMzAuNFEzNC4xNCAzMi4yMyAzMi43IDMzLjE1UTMxLjI3IDM0LjA3IDI4LjkyIDM0LjM3UTI2LjU3IDM0LjY3IDIzLjE1IDM0LjY3SDE2LjQ2UTEyLjcyIDM0LjY3IDEwLjMyIDM0LjE2UTcuOTEgMzMuNjYgNi41NiAzMi4zUTUuMiAzMC45NCA0LjY2IDI4LjM4UTQuMTIgMjUuODIgNC4xMiAyMS43MlpNNDEuNDggMzQuMTRWOC42NEg0NC42N1YzNC4xNFpNNTEuNzkgOC42NEg2OC44NVE3Mi41OSA4LjY0IDc0Ljg3IDguOTdRNzcuMTUgOS4zIDc4LjMzIDEwLjEyUTc5LjUxIDEwLjkzIDc5LjkzIDEyLjM0UTgwLjM0IDEzLjc1IDgwLjM0IDE1LjkxVjE2LjU4UTgwLjM0IDE4LjU3IDc5Ljg3IDIwUTc5LjQgMjEuNDQgNzguMDUgMjIuMzNRNzYuNzEgMjMuMjIgNzQuMDcgMjMuNThMNzkuNjEgMzQuMTRINzYuNDJMNzAuOTkgMjMuODFRNzAuNjYgMjMuODMgNzAuMzEgMjMuODNRNjkuOTUgMjMuODMgNjkuNTcgMjMuODNINTQuOTdWMzQuMTRINTEuNzlaTTU0Ljk3IDIxLjA3SDY5LjA3UTcxLjkxIDIxLjA3IDczLjU0IDIwLjg4UTc1LjE4IDIwLjY5IDc1Ljk1IDIwLjIxUTc2LjcyIDE5LjczIDc2Ljk0IDE4Ljg1UTc3LjE1IDE3Ljk3IDc3LjE1IDE2LjU4VjE1LjkxUTc3LjE1IDE0LjMzIDc2Ljg2IDEzLjQyUTc2LjU2IDEyLjUxIDc1LjY2IDEyLjA4UTc0Ljc2IDExLjY0IDcyLjk5IDExLjUyUTcxLjIxIDExLjQgNjguMjQgMTEuNEg1NC45N1pNODcuMTEgOC42NEgxMDQuMThRMTA3LjkyIDguNjQgMTEwLjIgOC45N1ExMTIuNDggOS4zIDExMy42NiAxMC4xMlExMTQuODQgMTAuOTMgMTE1LjI1IDEyLjM0UTExNS42NyAxMy43NSAxMTUuNjcgMTUuOTFWMTYuNThRMTE1LjY3IDE4LjU3IDExNS4yIDIwUTExNC43MiAyMS40NCAxMTMuMzggMjIuMzNRMTEyLjAzIDIzLjIyIDEwOS4zOSAyMy41OEwxMTQuOTQgMzQuMTRIMTExLjc1TDEwNi4zMiAyMy44MVExMDUuOTkgMjMuODMgMTA1LjYzIDIzLjgzUTEwNS4yOCAyMy44MyAxMDQuODkgMjMuODNIOTAuM1YzNC4xNEg4Ny4xMVpNOTAuMyAyMS4wN0gxMDQuNFExMDcuMjQgMjEuMDcgMTA4Ljg3IDIwLjg4UTExMC41MSAyMC42OSAxMTEuMjggMjAuMjFRMTEyLjA1IDE5LjczIDExMi4yNyAxOC44NVExMTIuNDggMTcuOTcgMTEyLjQ4IDE2LjU4VjE1LjkxUTExMi40OCAxNC4zMyAxMTIuMTggMTMuNDJRMTExLjg4IDEyLjUxIDExMC45OSAxMi4wOFExMTAuMDkgMTEuNjQgMTA4LjMxIDExLjUyUTEwNi41NCAxMS40IDEwMy41NyAxMS40SDkwLjNaTTEzMy43OCAzNC42N1ExMzAuMDUgMzQuNjcgMTI3LjY0IDM0LjE2UTEyNS4yMyAzMy42NiAxMjMuODggMzIuM1ExMjIuNTIgMzAuOTQgMTIxLjk5IDI4LjM4UTEyMS40NSAyNS44MiAxMjEuNDUgMjEuNzJWOC42NEgxMjQuNjNWMjEuNzJRMTI0LjYzIDI0LjU0IDEyNC44MyAyNi40UTEyNS4wMyAyOC4yNiAxMjUuNTggMjkuMzhRMTI2LjEzIDMwLjQ5IDEyNy4xNSAzMS4wNFExMjguMTcgMzEuNTggMTI5LjggMzEuNzVRMTMxLjQyIDMxLjkyIDEzMy43OCAzMS45MkgxMzkuNzlRMTQyLjE2IDMxLjkyIDE0My43OCAzMS43NVExNDUuNCAzMS41OCAxNDYuNDIgMzEuMDRRMTQ3LjQ0IDMwLjQ5IDE0Ny45OSAyOS4zOFExNDguNTQgMjguMjYgMTQ4Ljc0IDI2LjRRMTQ4Ljk0IDI0LjU0IDE0OC45NCAyMS43MlY4LjY0SDE1Mi4xM1YyMS43MlExNTIuMTMgMjUuODIgMTUxLjU5IDI4LjM4UTE1MS4wNSAzMC45NCAxNDkuNjkgMzIuM1ExNDguMzQgMzMuNjYgMTQ1LjkzIDM0LjE2UTE0My41MyAzNC42NyAxMzkuNzkgMzQuNjdaTTE4NS4zOSAyNi43N1ExODUuMzkgMjUuMjkgMTg1LjE2IDI0LjQ0UTE4NC45MyAyMy42IDE4NC4xMiAyMy4xOVExODMuMyAyMi43OCAxODEuNTkgMjIuNjZRMTc5Ljg4IDIyLjU0IDE3Ni45MSAyMi40OUwxNjcuNjggMjIuMzVRMTY0LjI2IDIyLjMgMTYyLjE5IDIxLjk0UTE2MC4xMSAyMS41NyAxNTkuMDUgMjAuNzhRMTU3Ljk4IDIwIDE1Ny42MyAxOC42N1ExNTcuMjcgMTcuMzQgMTU3LjI3IDE1LjM1UTE1Ny4yNyAxMy4xNyAxNTcuNzYgMTEuNzZRMTU4LjI1IDEwLjM1IDE1OS41NCA5LjU1UTE2MC44MiA4Ljc2IDE2My4xOCA4LjQzUTE2NS41NCA4LjExIDE2OS4yNyA4LjExSDE3Ni4zOFExNzkuNzcgOC4xMSAxODIuMDIgOC4zMlExODQuMjggOC41NCAxODUuNjEgOS4zMlExODYuOTQgMTAuMSAxODcuNTEgMTEuNzRRMTg4LjA4IDEzLjM5IDE4OC4wOCAxNi4yNkgxODQuOVExODQuOSAxNC4wNCAxODQuNDcgMTIuOVExODQuMDUgMTEuNzYgMTgzLjA4IDExLjM1UTE4Mi4xMSAxMC45MyAxODAuNDYgMTAuOVExNzguODIgMTAuODYgMTc2LjM4IDEwLjg2SDE2OS40NFExNjYuNDcgMTAuODYgMTY0LjY4IDEwLjk4UTE2Mi45IDExLjEgMTYxLjk5IDExLjUxUTE2MS4wNyAxMS45MyAxNjAuNzcgMTIuODRRMTYwLjQ2IDEzLjc1IDE2MC40NiAxNS4zNVExNjAuNDYgMTYuNjkgMTYwLjY3IDE3LjUxUTE2MC44OSAxOC4zMiAxNjEuNjUgMTguNzRRMTYyLjQgMTkuMTcgMTYzLjk4IDE5LjMyUTE2NS41NiAxOS40OCAxNjguMjggMTkuNTFMMTc4LjE3IDE5LjY1UTE4MS42NiAxOS43IDE4My43NCAyMC4wNVExODUuODMgMjAuNDEgMTg2Ljg2IDIxLjIxUTE4Ny45IDIyIDE4OC4yNCAyMy4zNlExODguNTggMjQuNzEgMTg4LjU4IDI2Ljc3UTE4OC41OCAyOS4wMSAxODguMTYgMzAuNTNRMTg3LjczIDMyLjA1IDE4Ni41MiAzMi45NlExODUuMzEgMzMuODcgMTgzLjAyIDM0LjI3UTE4MC43MyAzNC42NyAxNzYuOTkgMzQuNjdIMTY5LjIyUTE2NS44MiAzNC42NyAxNjMuNTEgMzQuMzdRMTYxLjIxIDM0LjA3IDE1OS44NCAzMy4xN1ExNTguNDcgMzIuMjYgMTU3Ljg3IDMwLjQ3UTE1Ny4yNyAyOC42OCAxNTcuMjcgMjUuNjlIMTYwLjQ2UTE2MC40NiAyOC4wMyAxNjAuODQgMjkuMzFRMTYxLjIyIDMwLjU5IDE2Mi4xOCAzMS4xNFExNjMuMTMgMzEuNyAxNjQuODUgMzEuODFRMTY2LjU3IDMxLjkyIDE2OS4yMiAzMS45MkgxNzYuODNRMTc5LjggMzEuOTIgMTgxLjUzIDMxLjcyUTE4My4yNSAzMS41MyAxODQuMDggMzAuOTlRMTg0LjkxIDMwLjQ1IDE4NS4xNSAyOS40NFExODUuMzkgMjguNDMgMTg1LjM5IDI2Ljc3WiIgZmlsbD0iIzE0MUEyNCI+PC9wYXRoPgo8cmVjdCB4PSIyMDIuMjUiIHk9IjIuNzUiIHdpZHRoPSI0My4zNyIgaGVpZ2h0PSIyNC4yOCIgcng9IjIuMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1QTZDOSIgc3Ryb2tlLXdpZHRoPSIxLjUiPjwvcmVjdD4KPHBhdGggZD0iTTIwOS44NCAxNi43NlYxNi40M1EyMDkuODQgMTQuNzQgMjEwLjAxIDEzLjU5UTIxMC4xNyAxMi40NCAyMTAuNTggMTEuNzFRMjEwLjk5IDEwLjk5IDIxMS42OSAxMC42MVEyMTIuMzkgMTAuMjMgMjEzLjQ1IDEwLjA5UTIxNC41MiA5Ljk1IDIxNi4wMSA5Ljk1SDIxOS4zNlEyMjEuMDcgOS45NSAyMjIuMjQgMTAuMTJRMjIzLjQxIDEwLjI4IDIyNC4xMyAxMC43NlEyMjQuODUgMTEuMjMgMjI1LjE3IDEyLjE2UTIyNS41IDEzLjA4IDIyNS41IDE0LjYxSDIyMy45UTIyMy45IDEzLjQxIDIyMy42OSAxMi43NFEyMjMuNDcgMTIuMDcgMjIyLjk2IDExLjc3UTIyMi40NSAxMS40NyAyMjEuNTcgMTEuNFEyMjAuNjkgMTEuMzMgMjE5LjM2IDExLjMzSDIxNi4wMVEyMTQuODIgMTEuMzMgMjE0LjAxIDExLjRRMjEzLjIgMTEuNDcgMjEyLjY5IDExLjczUTIxMi4xOCAxMS45OCAyMTEuOTEgMTIuNTNRMjExLjY0IDEzLjA4IDIxMS41NCAxNC4wMlEyMTEuNDQgMTQuOTcgMjExLjQ0IDE2LjQzVjE2Ljc2UTIxMS40NCAxOC4xNyAyMTEuNTQgMTkuMVEyMTEuNjQgMjAuMDMgMjExLjkxIDIwLjU5UTIxMi4xOCAyMS4xNCAyMTIuNjkgMjEuNDJRMjEzLjIgMjEuNjkgMjE0LjAxIDIxLjc3UTIxNC44MiAyMS44NiAyMTYuMDEgMjEuODZIMjE5LjM2UTIyMC42OSAyMS44NiAyMjEuNTcgMjEuOFEyMjIuNDUgMjEuNzQgMjIyLjk2IDIxLjQ2UTIyMy40NyAyMS4xOCAyMjMuNjkgMjAuNTJRMjIzLjkgMTkuODYgMjIzLjkgMTguNjZIMjI1LjVRMjI1LjUgMjAuMTkgMjI1LjE3IDIxLjFRMjI0Ljg1IDIyLjAyIDIyNC4xMyAyMi40OFEyMjMuNDEgMjIuOTQgMjIyLjI0IDIzLjA5UTIyMS4wNyAyMy4yNCAyMTkuMzYgMjMuMjRIMjE2LjAxUTIxNC4xNCAyMy4yNCAyMTIuOTQgMjIuOThRMjExLjc0IDIyLjczIDIxMS4wNiAyMi4wNVEyMTAuMzggMjEuMzcgMjEwLjExIDIwLjA5UTIwOS44NCAxOC44MSAyMDkuODQgMTYuNzZaTTIzMi43IDIzLjE1UTIzMS4xIDIzLjE1IDIyOS45OCAyMi45OVEyMjguODYgMjIuODMgMjI4LjE3IDIyLjMzUTIyNy40OCAyMS44MiAyMjcuMTcgMjAuODJRMjI2Ljg1IDE5LjgyIDIyNi44NSAxOC4xNFEyMjYuODUgMTYuNTEgMjI3LjE3IDE1LjUzUTIyNy40OCAxNC41NSAyMjguMTcgMTQuMDVRMjI4Ljg2IDEzLjU2IDIyOS45OCAxMy4zOVEyMzEuMSAxMy4yMiAyMzIuNyAxMy4yMlEyMzQuNjIgMTMuMjIgMjM1Ljg2IDEzLjQ0UTIzNy4xIDEzLjY2IDIzNy43IDE0LjM1UTIzOC4zIDE1LjAzIDIzOC4zIDE2LjQySDIzNi43N1EyMzYuNzcgMTUuNjIgMjM2LjQ0IDE1LjIyUTIzNi4xMSAxNC44MiAyMzUuMjMgMTQuNjlRMjM0LjM1IDE0LjU1IDIzMi43IDE0LjU1UTIzMS4yMyAxNC41NSAyMzAuMzYgMTQuNjhRMjI5LjUgMTQuOCAyMjkuMDkgMTUuMTZRMjI4LjY5IDE1LjUyIDIyOC41NiAxNi4yNFEyMjguNDQgMTYuOTUgMjI4LjQ0IDE4LjE0UTIyOC40NCAxOS4zNyAyMjguNTYgMjAuMTFRMjI4LjY5IDIwLjg0IDIyOS4wOSAyMS4yMVEyMjkuNSAyMS41OCAyMzAuMzYgMjEuN1EyMzEuMjMgMjEuODIgMjMyLjcgMjEuODJRMjMzLjk2IDIxLjgyIDIzNC43NSAyMS43NVEyMzUuNTUgMjEuNjggMjM1Ljk5IDIxLjQ3UTIzNi40MyAyMS4yNiAyMzYuNiAyMC44NlEyMzYuNzcgMjAuNDUgMjM2Ljc3IDE5Ljc4SDIzOC4zUTIzOC4zIDIwLjg5IDIzNy45NyAyMS41N1EyMzcuNjMgMjIuMjQgMjM2Ljk1IDIyLjU4UTIzNi4yNyAyMi45MiAyMzUuMjEgMjMuMDRRMjM0LjE2IDIzLjE1IDIzMi43IDIzLjE1WiIgZmlsbD0iIzM1QTZDOSI+PC9wYXRoPgo8L3N2Zz4K" alt="Cirrus Cc" style="height:28px;width:auto;flex-shrink:0">
   <div><div class="hdr-title">Stakeholder import tool</div><div class="hdr-sub">Cirrus Cc — import, deduplicate, and link contacts to projects</div></div>
   <div class="hdr-sp"></div>
+  <button class="btn" type="button" data-text-size-btn aria-pressed="false" onclick="ccToggleTextSize()">Large text</button>
   <button class="btn" onclick="window.close ? window.close() : history.back()">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg>
     Back to app
@@ -232,8 +248,8 @@ body{padding:0}
     <div class="tpl-box">
       <div class="tpl-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg></div>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
-        <div style="font-size:12px;color:var(--slate)">Pre-formatted Excel workbook with instructions, color-coded fields, dropdown validation, and example rows. Fill in your data and upload below.</div>
+        <div style="font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
+        <div style="font-size:calc(13px*var(--fs,1));color:var(--slate)">Pre-formatted Excel workbook with instructions, color-coded fields, dropdown validation, and example rows. Fill in your data and upload below.</div>
       </div>
       <button class="btn btn-success" onclick="downloadTemplate()">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg>
@@ -245,9 +261,9 @@ body{padding:0}
       <div class="card-title">Upload your stakeholder file</div>
       <div class="card-sub">Accepts CSV or Excel (.xlsx). First row must be column headers. All other formatting is handled automatically — capitalization and blank cells are fine. Phone numbers must be 10 digits; invalid numbers are flagged in the review step and stored as-is for manual correction.</div>
       <div style="background:rgba(45,125,210,.06);border:1px solid rgba(45,125,210,.2);border-radius:8px;padding:10px 14px;margin-top:10px">
-        <div style="font-size:12px;color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required columns:</strong> First name + Last name (or a single Full name column). Every other column is optional — map what you have.</div>
+        <div style="font-size:calc(13px*var(--fs,1));color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required columns:</strong> First name + Last name (or a single Full name column). Every other column is optional — map what you have.</div>
       </div>
-      <div id="no-project-warn" style="display:none;background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.3);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--amber);margin-top:10px"><strong>⚠ No project selected</strong> — contacts will be added to the master list only and will not be linked to any project. Select a project above if this import is project-specific.</div>
+      <div id="no-project-warn" style="display:none;background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.3);border-radius:8px;padding:10px 14px;font-size:calc(14px*var(--fs,1));color:var(--amber);margin-top:10px"><strong>⚠ No project selected</strong> — contacts will be added to the master list only and will not be linked to any project. Select a project above if this import is project-specific.</div>
 
       <div class="fi-row" style="margin-bottom:16px">
         <div class="fi-lbl">Import context</div>
@@ -301,7 +317,7 @@ body{padding:0}
       <div id="review-summary" style="margin-bottom:16px"></div>
 
       <div id="bulk-btns" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <span style="font-size:12px;color:var(--fog)">Bulk set:</span>
+        <span style="font-size:calc(13px*var(--fs,1));color:var(--fog)">Bulk set:</span>
         <button class="btn btn-sm" onclick="bulkAction('new','add')">All new → Add</button>
         <button class="btn btn-sm" onclick="bulkAction('exact','skip')">All exact dupes → Skip</button>
         <button class="btn btn-sm" onclick="bulkAction('exact','update')">All exact dupes → Update</button>
@@ -332,7 +348,7 @@ body{padding:0}
     </div>
 
       <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px">
-        <span id="import-count-label" style="font-size:12px;color:var(--slate)"></span>
+        <span id="import-count-label" style="font-size:calc(13px*var(--fs,1));color:var(--slate)"></span>
         <button class="btn btn-primary" id="btn-import" onclick="confirmImport()">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg>
           Import selected
@@ -343,8 +359,8 @@ body{padding:0}
   <!-- CONFIRM IMPORT MODAL -->
   <div id="confirm-import-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center">
     <div style="background:var(--navy-mid);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:420px;width:90%;margin:auto">
-      <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:8px">Confirm import</div>
-      <div id="confirm-import-msg" style="font-size:13px;color:var(--slate);line-height:1.6;margin-bottom:20px"></div>
+      <div style="font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--white);margin-bottom:8px">Confirm import</div>
+      <div id="confirm-import-msg" style="font-size:calc(14px*var(--fs,1));color:var(--slate);line-height:1.6;margin-bottom:20px"></div>
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button class="btn" onclick="document.getElementById('confirm-import-modal').style.display='none'">Cancel</button>
         <button class="btn btn-primary" onclick="document.getElementById('confirm-import-modal').style.display='none';runImport()">Yes, import</button>
@@ -358,8 +374,8 @@ body{padding:0}
       <div style="width:56px;height:56px;border-radius:50%;background:var(--green-lt);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><path d="M4 12l6 6L20 6"/></svg>
       </div>
-      <div style="font-size:20px;font-weight:600;margin-bottom:6px">Import complete</div>
-      <div style="font-size:13px;color:var(--slate);margin-bottom:24px" id="complete-msg"></div>
+      <div style="font-size:calc(20px*var(--fs,1));font-weight:600;margin-bottom:6px">Import complete</div>
+      <div style="font-size:calc(14px*var(--fs,1));color:var(--slate);margin-bottom:24px" id="complete-msg"></div>
       <div class="summary-grid" id="complete-summary"></div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:8px">
         <button class="btn btn-primary" onclick="resetImport()">
@@ -410,8 +426,8 @@ body{padding:0}
         <div class="tpl-box">
           <div class="tpl-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg></div>
           <div style="flex:1">
-            <div style="font-size:13px;font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
-            <div style="font-size:12px;color:var(--slate)">Same workbook as the Stakeholders tab — use its <strong>Interaction Import</strong> sheet, with instructions, dropdown validation, and example rows.</div>
+            <div style="font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
+            <div style="font-size:calc(13px*var(--fs,1));color:var(--slate)">Same workbook as the Stakeholders tab — use its <strong>Interaction Import</strong> sheet, with instructions, dropdown validation, and example rows.</div>
           </div>
           <button class="btn btn-success" onclick="downloadTemplate()">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg>
@@ -422,7 +438,7 @@ body{padding:0}
           <div class="card-title">Upload your interactions file</div>
           <div class="card-sub">Accepts CSV or Excel (.xlsx). First row must be column headers. Each row is linked to a stakeholder already in the registry — matched by email or phone first, then by name.</div>
           <div style="background:rgba(45,125,210,.06);border:1px solid rgba(45,125,210,.2);border-radius:8px;padding:10px 14px;margin-top:10px">
-            <div style="font-size:12px;color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required columns:</strong> a Date, plus something to match on — an Email, a Phone, or a Name (Full name, or First + Last). <span style="color:var(--slate)">Recommended: Channel, Summary, Logged by.</span></div>
+            <div style="font-size:calc(13px*var(--fs,1));color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required columns:</strong> a Date, plus something to match on — an Email, a Phone, or a Name (Full name, or First + Last). <span style="color:var(--slate)">Recommended: Channel, Summary, Logged by.</span></div>
           </div>
 
           <div class="fi-row" style="margin-bottom:16px">
@@ -482,10 +498,10 @@ body{padding:0}
               <tbody id="int-review-tbody"></tbody>
             </table>
           </div>
-          <div id="int-review-summary" style="margin-top:12px;font-size:12px;color:var(--slate)"></div>
+          <div id="int-review-summary" style="margin-top:12px;font-size:calc(13px*var(--fs,1));color:var(--slate)"></div>
         </div>
         <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px">
-          <span id="int-import-count-label" style="font-size:12px;color:var(--slate)"></span>
+          <span id="int-import-count-label" style="font-size:calc(13px*var(--fs,1));color:var(--slate)"></span>
           <button class="btn btn-primary" id="int-btn-import" onclick="runIntImport()">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg>
             Import interactions
@@ -499,8 +515,8 @@ body{padding:0}
           <div style="width:56px;height:56px;border-radius:50%;background:var(--green-lt);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><path d="M4 12l6 6L20 6"/></svg>
           </div>
-          <div style="font-size:20px;font-weight:600;margin-bottom:6px">Interactions imported</div>
-          <div style="font-size:13px;color:var(--slate);margin-bottom:24px" id="int-complete-msg"></div>
+          <div style="font-size:calc(20px*var(--fs,1));font-weight:600;margin-bottom:6px">Interactions imported</div>
+          <div style="font-size:calc(14px*var(--fs,1));color:var(--slate);margin-bottom:24px" id="int-complete-msg"></div>
           <div class="summary-grid" id="int-complete-summary"></div>
           <div style="display:flex;gap:10px;justify-content:center;margin-top:24px">
             <button class="btn btn-primary" onclick="resetIntImport()">
@@ -547,8 +563,8 @@ body{padding:0}
       <div class="tpl-box">
         <div class="tpl-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg></div>
         <div style="flex:1">
-          <div style="font-size:13px;font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
-          <div style="font-size:12px;color:var(--slate)">Same workbook as the other tabs — use its <strong>Parcel Import</strong> sheet, with instructions, dropdowns for acquisition type and status, and example rows.</div>
+          <div style="font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--green);margin-bottom:2px">Download the import template (.xlsx)</div>
+          <div style="font-size:calc(13px*var(--fs,1));color:var(--slate)">Same workbook as the other tabs — use its <strong>Parcel Import</strong> sheet, with instructions, dropdowns for acquisition type and status, and example rows.</div>
         </div>
         <button class="btn btn-success" onclick="downloadTemplate()">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1v8M5 6l3 3 3-3"/><path d="M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"/></svg>
@@ -559,9 +575,9 @@ body{padding:0}
         <div class="card-title">Upload your parcel list</div>
         <div class="card-sub">Accepts CSV or Excel (.xlsx). First row must be column headers. One row per parcel — not one row per owner.</div>
         <div style="background:rgba(45,125,210,.06);border:1px solid rgba(45,125,210,.2);border-radius:8px;padding:10px 14px;margin-top:10px">
-          <div style="font-size:12px;color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required:</strong> a Parcel # column. <span style="color:var(--slate)">Everything else is optional — situs address, coordinates, acquisition type, status, notice date, notes.</span></div>
-          <div style="font-size:12px;color:var(--mist);line-height:1.5;margin-top:6px"><strong style="color:var(--sky)">Owners:</strong> map an Owner email or Owner name column and each parcel is attached to that contact — but only on an exact match against contacts already on this project. Nothing is guessed, and unmatched rows still create the parcel so you can attach the owner by hand.</div>
-          <div style="font-size:12px;color:var(--mist);line-height:1.5;margin-top:6px"><strong style="color:var(--sky)">Several owners on one parcel?</strong> Import the parcel once, then attach the co-owners in the Parcels view. A second row with the same parcel number is treated as a duplicate and skipped.</div>
+          <div style="font-size:calc(13px*var(--fs,1));color:var(--mist);line-height:1.5"><strong style="color:var(--sky)">Required:</strong> a Parcel # column. <span style="color:var(--slate)">Everything else is optional — situs address, coordinates, acquisition type, status, notice date, notes.</span></div>
+          <div style="font-size:calc(13px*var(--fs,1));color:var(--mist);line-height:1.5;margin-top:6px"><strong style="color:var(--sky)">Owners:</strong> map an Owner email or Owner name column and each parcel is attached to that contact — but only on an exact match against contacts already on this project. Nothing is guessed, and unmatched rows still create the parcel so you can attach the owner by hand.</div>
+          <div style="font-size:calc(13px*var(--fs,1));color:var(--mist);line-height:1.5;margin-top:6px"><strong style="color:var(--sky)">Several owners on one parcel?</strong> Import the parcel once, then attach the co-owners in the Parcels view. A second row with the same parcel number is treated as a duplicate and skipped.</div>
         </div>
         <div class="fi-row" style="margin-bottom:16px">
           <div class="fi-lbl">Project</div>
@@ -611,7 +627,7 @@ body{padding:0}
     <!-- PARC STEP 4: DONE -->
     <div id="parc-pane-4" class="hidden">
       <div class="card" style="text-align:center;padding:40px">
-        <div style="font-size:40px;margin-bottom:8px">✓</div>
+        <div style="font-size:calc(40px*var(--fs,1));margin-bottom:8px">✓</div>
         <div class="card-title" style="justify-content:center">Parcel import complete</div>
         <div class="summary-grid" id="parc-complete-summary"></div>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:20px">
@@ -853,10 +869,10 @@ async function mfaGate(sess, done, cancel) {
 }
 
 const _MFA_CARD = 'background:#112236;border:1px solid #1A3350;border-radius:12px;padding:30px 28px;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,.6);color:#E2E8F0;font-family:inherit;max-height:calc(100vh - 32px);overflow-y:auto';
-const _MFA_INPUT = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:10px 12px;font-size:22px;letter-spacing:8px;text-align:center;color:#E2E8F0;outline:none;font-family:monospace';
-const _MFA_BTN = 'width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:14px;font-weight:500;color:#fff;cursor:pointer;margin-top:14px';
-const _MFA_LINK = 'background:none;border:none;color:#94A3B8;font-size:12px;cursor:pointer;text-decoration:underline;padding:0;margin-top:14px;display:block;width:100%';
-const _MFA_ERR = 'display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:9px 12px;font-size:12px;color:#FCA5A5;margin-bottom:12px';
+const _MFA_INPUT = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:10px 12px;font-size:calc(22px*var(--fs,1));letter-spacing:8px;text-align:center;color:#E2E8F0;outline:none;font-family:monospace';
+const _MFA_BTN = 'width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:calc(14px*var(--fs,1));font-weight:500;color:#fff;cursor:pointer;margin-top:14px';
+const _MFA_LINK = 'background:none;border:none;color:#94A3B8;font-size:calc(13px*var(--fs,1));cursor:pointer;text-decoration:underline;padding:0;margin-top:14px;display:block;width:100%';
+const _MFA_ERR = 'display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:9px 12px;font-size:calc(13px*var(--fs,1));color:#FCA5A5;margin-bottom:12px';
 
 function _mfaClose() { const o = document.getElementById('mfa-overlay'); if (o) o.remove(); }
 
@@ -901,8 +917,8 @@ function _mfaCodeMsg(e) {
 function mfaShowChallenge(factor, done, cancel) {
   const email = (_mfaPending && _mfaPending.user && _mfaPending.user.email) || '';
   const o = _mfaOpen(
-    '<div style="font-size:17px;font-weight:600;margin-bottom:6px">Two-step sign-in</div>'
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.5;margin-bottom:16px">Open Microsoft Authenticator and enter the 6-digit code for <b style="color:#E2E8F0">Cirrus Cc</b>' + (email ? ' (' + _mfaEsc(email) + ')' : '') + '.</div>'
+    '<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:6px">Two-step sign-in</div>'
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.5;margin-bottom:16px">Open Microsoft Authenticator and enter the 6-digit code for <b style="color:#E2E8F0">Cirrus Cc</b>' + (email ? ' (' + _mfaEsc(email) + ')' : '') + '.</div>'
     + '<div id="mfa-err" style="' + _MFA_ERR + '"></div>'
     + '<input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="' + _MFA_INPUT + '">'
     + '<button id="mfa-go" style="' + _MFA_BTN + '">Verify</button>'
@@ -929,24 +945,24 @@ function mfaShowChallenge(factor, done, cancel) {
 // verify answer is an aal2 session, which is stored before done(s) runs.
 async function mfaShowEnroll(token, opts, done, cancel) {
   opts = opts || {};
-  let o = _mfaOpen('<div style="font-size:13px;color:#94A3B8">Preparing set-up…</div>');
+  let o = _mfaOpen('<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8">Preparing set-up…</div>');
   let f;
   try { f = await mfaEnroll(token); }
   catch (e) {
-    o = _mfaOpen('<div style="font-size:17px;font-weight:600;margin-bottom:8px">Two-step sign-in</div>'
-      + '<div style="font-size:13px;color:#FCA5A5;line-height:1.5">Set-up could not start: ' + _mfaEsc(e.message) + '</div>'
+    o = _mfaOpen('<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:8px">Two-step sign-in</div>'
+      + '<div style="font-size:calc(14px*var(--fs,1));color:#FCA5A5;line-height:1.5">Set-up could not start: ' + _mfaEsc(e.message) + '</div>'
       + '<button id="mfa-back" style="' + _MFA_LINK + '">Close</button>');
     o.querySelector('#mfa-back').addEventListener('click', () => { _mfaClose(); cancel(); });
     return;
   }
   const key = f.secret.replace(/(.{4})/g, '$1 ').trim();
   o = _mfaOpen(
-    '<div style="font-size:17px;font-weight:600;margin-bottom:6px">Set up two-step sign-in</div>'
-    + (opts.required ? '<div style="font-size:12px;color:#FCD34D;line-height:1.5;margin-bottom:10px">Cirrus Cc now asks for a code from your phone at sign-in. This takes about a minute.</div>' : '')
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.55;margin-bottom:12px"><b style="color:#E2E8F0">1.</b> In Microsoft Authenticator tap <b style="color:#E2E8F0">+</b>, choose <b style="color:#E2E8F0">Other account</b>, and scan this code.</div>'
+    '<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:6px">Set up two-step sign-in</div>'
+    + (opts.required ? '<div style="font-size:calc(13px*var(--fs,1));color:#FCD34D;line-height:1.5;margin-bottom:10px">Cirrus Cc now asks for a code from your phone at sign-in. This takes about a minute.</div>' : '')
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.55;margin-bottom:12px"><b style="color:#E2E8F0">1.</b> In Microsoft Authenticator tap <b style="color:#E2E8F0">+</b>, choose <b style="color:#E2E8F0">Other account</b>, and scan this code.</div>'
     + '<div style="background:#fff;border-radius:8px;padding:10px;width:180px;height:180px;margin:0 auto 10px;box-sizing:border-box"><img id="mfa-qr" alt="QR code for Microsoft Authenticator" src="' + _mfaEsc(f.qr) + '" style="width:160px;height:160px;display:block"></div>'
-    + '<div style="font-size:11px;color:#94A3B8;line-height:1.5;margin-bottom:14px;text-align:center">Setting up on this phone, or can’t scan? Choose <b style="color:#E2E8F0">Enter code manually</b> and type this key:<div id="mfa-key" style="font-family:monospace;font-size:13px;color:#E2E8F0;letter-spacing:1px;word-spacing:4px;margin-top:4px;user-select:all">' + _mfaEsc(key) + '</div></div>'
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.55;margin-bottom:10px"><b style="color:#E2E8F0">2.</b> Enter the 6-digit code it now shows for Cirrus Cc.</div>'
+    + '<div style="font-size:calc(12px*var(--fs,1));color:#94A3B8;line-height:1.5;margin-bottom:14px;text-align:center">Setting up on this phone, or can’t scan? Choose <b style="color:#E2E8F0">Enter code manually</b> and type this key:<div id="mfa-key" style="font-family:monospace;font-size:calc(14px*var(--fs,1));color:#E2E8F0;letter-spacing:1px;word-spacing:4px;margin-top:4px;user-select:all">' + _mfaEsc(key) + '</div></div>'
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.55;margin-bottom:10px"><b style="color:#E2E8F0">2.</b> Enter the 6-digit code it now shows for Cirrus Cc.</div>'
     + '<div id="mfa-err" style="' + _MFA_ERR + '"></div>'
     + '<input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="' + _MFA_INPUT + '">'
     + '<button id="mfa-go" style="' + _MFA_BTN + '">Verify</button>'
@@ -982,19 +998,19 @@ function showLoginOverlay() {
   overlay.innerHTML = `
     <div style="background:#112236;border:1px solid #1A3350;border-radius:12px;padding:40px 36px;width:320px;box-shadow:0 8px 40px rgba(0,0,0,.6);">
       <div style="text-align:center;margin-bottom:24px;">
-        <div style="font-size:15px;font-weight:600;color:#E2E8F0;">Cirrus Cc</div>
-        <div style="font-size:11px;letter-spacing:1.2px;color:#64748B;text-transform:uppercase;margin-top:4px;">Stakeholder Import Tool</div>
+        <div style="font-size:calc(15px*var(--fs,1));font-weight:600;color:#E2E8F0;">Cirrus Cc</div>
+        <div style="font-size:calc(12px*var(--fs,1));letter-spacing:1.2px;color:#64748B;text-transform:uppercase;margin-top:4px;">Stakeholder Import Tool</div>
       </div>
-      <p style="font-size:12px;color:#64748B;margin:0 0 20px;text-align:center;">Sign in to continue</p>
-      <div id="imp-login-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:12px;color:#FCA5A5;margin-bottom:16px;"></div>
-      <label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px;">Email</label>
+      <p style="font-size:calc(13px*var(--fs,1));color:#64748B;margin:0 0 20px;text-align:center;">Sign in to continue</p>
+      <div id="imp-login-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:calc(13px*var(--fs,1));color:#FCA5A5;margin-bottom:16px;"></div>
+      <label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px;">Email</label>
       <input id="imp-login-email" type="email" autocomplete="username" placeholder="your@email.com"
-        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:13px;color:#E2E8F0;margin-bottom:14px;outline:none;" />
-      <label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px;">Password</label>
+        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:calc(14px*var(--fs,1));color:#E2E8F0;margin-bottom:14px;outline:none;" />
+      <label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px;">Password</label>
       <input id="imp-login-password" type="password" autocomplete="current-password" placeholder="••••••••"
-        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:13px;color:#E2E8F0;margin-bottom:22px;outline:none;" />
+        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:calc(14px*var(--fs,1));color:#E2E8F0;margin-bottom:22px;outline:none;" />
       <button id="imp-login-btn" onclick="doImporterLogin()"
-        style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:14px;font-weight:500;color:#fff;cursor:pointer;">
+        style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:calc(14px*var(--fs,1));font-weight:500;color:#fff;cursor:pointer;">
         Sign In
       </button>
     </div>
@@ -1731,11 +1747,11 @@ function renderReviewTable() {
     const rowClass = action === 'skip' ? 'skip-row' : matchType === 'new' ? 'new-row' : matchType === 'exact' ? 'dup-exact' : 'dup-fuzzy';
 
     const contactHTML = `<div style="font-weight:500">${row.firstName||''} ${row.lastName||''}</div>
-      ${row.org ? `<div style="font-size:11px;color:var(--slate)">${row.org}${row.title?' · '+row.title:''}</div>` : ''}
-      <div style="font-size:11px;color:var(--fog);margin-top:2px">
+      ${row.org ? `<div style="font-size:calc(12px*var(--fs,1));color:var(--slate)">${row.org}${row.title?' · '+row.title:''}</div>` : ''}
+      <div style="font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:2px">
         ${row.email?`<span style="margin-right:8px">✉ ${row.email}</span>`:''}
         ${row.phone?`<span>☎ ${formatPhone(row.phone)}</span>`:''} 
-        ${row.phone&&row.phone.startsWith('INVALID:')?`<span style="color:var(--red);font-size:11px;font-weight:600">⚠ Invalid phone — will be stored as-is</span>`:''}
+        ${row.phone&&row.phone.startsWith('INVALID:')?`<span style="color:var(--red);font-size:calc(12px*var(--fs,1));font-weight:600">⚠ Invalid phone — will be stored as-is</span>`:''}
         ${!row.email&&!row.phone?'<span style="color:var(--red)">⚠ No email or phone</span>':''}
       </div>`;
 
@@ -1745,8 +1761,8 @@ function renderReviewTable() {
       ? '<span class="badge b-amber">Exact match</span>'
       : '<span class="badge b-red">Fuzzy match</span>';
 
-    const existingHTML = ex ? `<div style="font-weight:500;font-size:12px">${ex.firstName} ${ex.lastName}</div>
-      ${ex.org?`<div style="font-size:11px;color:var(--slate)">${ex.org}</div>`:''}
+    const existingHTML = ex ? `<div style="font-weight:500;font-size:calc(13px*var(--fs,1))">${ex.firstName} ${ex.lastName}</div>
+      ${ex.org?`<div style="font-size:calc(12px*var(--fs,1));color:var(--slate)">${ex.org}</div>`:''}
       <div class="match-diff">${diffs.filter(d=>d.changed).slice(0,3).map(d=>`<span class="changed">▲ ${d.field}: "${d.incoming}" vs "${d.existing}"</span><br>`).join('')}
       ${diffs.filter(d=>!d.changed).slice(0,2).map(d=>`<span class="same">✓ ${d.field} matches</span><br>`).join('')}</div>` : '—';
 
@@ -1765,11 +1781,11 @@ function renderReviewTable() {
     const isMaster = row.isMaster !== undefined ? row.isMaster : (state.selectedProject ? false : true);
     const hasProject = !!state.selectedProject;
     let scopeChip;
-    if (isMaster && hasProject)  scopeChip = '<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:rgba(74,155,232,.15);color:var(--sky-lt);white-space:nowrap">Master + Project</span>';
-    else if (!isMaster && hasProject) scopeChip = '<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:rgba(39,174,96,.15);color:#4ec97b;white-space:nowrap">Project only</span>';
-    else scopeChip = '<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:rgba(232,160,32,.15);color:var(--amber);white-space:nowrap">Master only</span>';
+    if (isMaster && hasProject)  scopeChip = '<span style="font-size:calc(12px*var(--fs,1));padding:2px 7px;border-radius:3px;background:rgba(74,155,232,.15);color:var(--sky-lt);white-space:nowrap">Master + Project</span>';
+    else if (!isMaster && hasProject) scopeChip = '<span style="font-size:calc(12px*var(--fs,1));padding:2px 7px;border-radius:3px;background:rgba(39,174,96,.15);color:#4ec97b;white-space:nowrap">Project only</span>';
+    else scopeChip = '<span style="font-size:calc(12px*var(--fs,1));padding:2px 7px;border-radius:3px;background:rgba(232,160,32,.15);color:var(--amber);white-space:nowrap">Master only</span>';
     return `<tr class="${rowClass}" id="rrow-${realIdx}">
-      <td style="color:var(--fog);font-size:11px">${realIdx+1}</td>
+      <td style="color:var(--fog);font-size:calc(12px*var(--fs,1))">${realIdx+1}</td>
       <td>${contactHTML}</td>
       <td>${matchBadge}</td>
       <td>${scopeChip}</td>
@@ -1818,16 +1834,16 @@ function updateReviewSummary() {
       if (updateCt) parts.push(`${updateCt} updated`);
       if (linkCt)   parts.push(`${linkCt} linked`);
       if (skipCt)   parts.push(`${skipCt} skipped`);
-      return `<div style="background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.25);border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:13px;color:var(--mist)">
+      return `<div style="background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.25);border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:calc(14px*var(--fs,1));color:var(--mist)">
         <strong>${total} stakeholder${total!==1?'s':''}</strong> will be imported into ${projLabel}${skipCt>0?` · ${skipCt} will be skipped`:''}.
         ${fuzzyCt>0?`<span style="color:var(--amber)"> ⚠ ${fuzzyCt} fuzzy match${fuzzyCt!==1?'es':''} defaulted to Skip — review manually in the app.</span>`:''}
-        <span style="color:var(--fog);font-size:11px;display:block;margin-top:3px">This action cannot be automatically undone.</span>
+        <span style="color:var(--fog);font-size:calc(12px*var(--fs,1));display:block;margin-top:3px">This action cannot be automatically undone.</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span class="badge b-green">${newCt} new</span>
         <span class="badge b-amber">${exactCt} exact dupes</span>
         <span class="badge b-red">${fuzzyCt} fuzzy matches</span>
-        <span style="margin-left:auto;font-size:12px;color:var(--slate)">${parts.join(' · ')}</span>
+        <span style="margin-left:auto;font-size:calc(13px*var(--fs,1));color:var(--slate)">${parts.join(' · ')}</span>
       </div>`;
     })()}${state.rejected && state.rejected.length > 0 ?
       `<div class="alert alert-warn">
@@ -2082,7 +2098,7 @@ function parcFileChosen(file){
 }
 function parcShowFileError(msg){
   const el=document.getElementById('parc-file-status');
-  el.className=''; el.innerHTML='<div style="color:var(--red);font-size:13px">'+sanitizeHTML(msg)+'</div>';
+  el.className=''; el.innerHTML='<div style="color:var(--red);font-size:calc(14px*var(--fs,1))">'+sanitizeHTML(msg)+'</div>';
 }
 function parcParseCSV(text){
   const lines=text.split(/\r?\n/).filter(l=>l.trim());
@@ -2128,7 +2144,7 @@ function parcAutoSuggest(header){
 function parcOnFileParsed(){
   const el=document.getElementById('parc-file-status');
   el.className='';
-  el.innerHTML='<div style="color:var(--green);font-size:13px">✓ '+parcState.rawRows.length
+  el.innerHTML='<div style="color:var(--green);font-size:calc(14px*var(--fs,1))">✓ '+parcState.rawRows.length
     +' row'+(parcState.rawRows.length!==1?'s':'')+' read, '+parcState.rawHeaders.length+' columns.</div>';
   parcState.columnMap=parcState.rawHeaders.map(parcAutoSuggest);
   syncParcNavBar(parcState.step);
@@ -2246,10 +2262,10 @@ function parcRenderReview(){
   const unmatched=ok.filter(r=>r.ownerWarn).length;
   document.getElementById('parc-review-summary').innerHTML=
     '<div style="display:flex;gap:10px;flex-wrap:wrap">'
-    +'<span class="badge" style="background:rgba(40,168,112,.15);color:var(--green);padding:4px 10px;border-radius:6px;font-size:12px">'+ok.length+' to import</span>'
-    +(skipped.length?'<span class="badge" style="background:rgba(192,57,43,.15);color:var(--red);padding:4px 10px;border-radius:6px;font-size:12px">'+skipped.length+' skipped</span>':'')
-    +(matched?'<span class="badge" style="background:rgba(45,125,210,.15);color:var(--sky);padding:4px 10px;border-radius:6px;font-size:12px">'+matched+' owner'+(matched!==1?'s':'')+' matched</span>':'')
-    +(unmatched?'<span class="badge" style="background:rgba(232,160,32,.15);color:var(--amber);padding:4px 10px;border-radius:6px;font-size:12px">'+unmatched+' owner'+(unmatched!==1?'s':'')+' not matched — attach by hand</span>':'')
+    +'<span class="badge" style="background:rgba(40,168,112,.15);color:var(--green);padding:4px 10px;border-radius:6px;font-size:calc(13px*var(--fs,1))">'+ok.length+' to import</span>'
+    +(skipped.length?'<span class="badge" style="background:rgba(192,57,43,.15);color:var(--red);padding:4px 10px;border-radius:6px;font-size:calc(13px*var(--fs,1))">'+skipped.length+' skipped</span>':'')
+    +(matched?'<span class="badge" style="background:rgba(45,125,210,.15);color:var(--sky);padding:4px 10px;border-radius:6px;font-size:calc(13px*var(--fs,1))">'+matched+' owner'+(matched!==1?'s':'')+' matched</span>':'')
+    +(unmatched?'<span class="badge" style="background:rgba(232,160,32,.15);color:var(--amber);padding:4px 10px;border-radius:6px;font-size:calc(13px*var(--fs,1))">'+unmatched+' owner'+(unmatched!==1?'s':'')+' not matched — attach by hand</span>':'')
     +'</div>';
   document.getElementById('parc-review-table').innerHTML=
     '<thead><tr><th>Row</th><th>Parcel #</th><th>Location</th><th>Status</th><th>Notice</th><th>Owner</th><th>Result</th></tr></thead><tbody>'
@@ -2787,30 +2803,30 @@ function intBuildReview() {
     );
 
     const warnChip = (msgs) => msgs.length
-      ? `<div style="margin-top:3px;font-size:10px;color:var(--amber);font-weight:500">⚠ ${sanitizeHTML(msgs[0])}</div>`
+      ? `<div style="margin-top:3px;font-size:calc(12px*var(--fs,1));color:var(--amber);font-weight:500">⚠ ${sanitizeHTML(msgs[0])}</div>`
       : '';
 
     const viaTxt = (match.via && match.via !== 'name')
-      ? ` <span style="font-size:9px;color:var(--slate);font-weight:600">via ${sanitizeHTML(match.via)}</span>` : '';
+      ? ` <span style="font-size:calc(12px*var(--fs,1));color:var(--slate);font-weight:600">via ${sanitizeHTML(match.via)}</span>` : '';
     let matchCell = '';
     if (match.type === 'ok') {
       const e = match.chosen;
-      matchCell = `<span class="int-badge int-badge-ok">Matched</span>${viaTxt}<div style="font-size:10px;color:var(--slate);margin-top:3px">${sanitizeHTML([e.firstName,e.lastName].filter(Boolean).join(' '))}${e.org?` · ${sanitizeHTML(e.org)}`:''}</div>`;
+      matchCell = `<span class="int-badge int-badge-ok">Matched</span>${viaTxt}<div style="font-size:calc(12px*var(--fs,1));color:var(--slate);margin-top:3px">${sanitizeHTML([e.firstName,e.lastName].filter(Boolean).join(' '))}${e.org?` · ${sanitizeHTML(e.org)}`:''}</div>`;
     } else if (match.type === 'partial') {
       const e = match.chosen;
-      matchCell = `<span class="int-badge int-badge-ok">Partial match</span>${viaTxt}<div style="font-size:10px;color:var(--slate);margin-top:3px">${sanitizeHTML([e.firstName,e.lastName].filter(Boolean).join(' '))}${e.org?` · ${sanitizeHTML(e.org)}`:''}</div>`;
+      matchCell = `<span class="int-badge int-badge-ok">Partial match</span>${viaTxt}<div style="font-size:calc(12px*var(--fs,1));color:var(--slate);margin-top:3px">${sanitizeHTML([e.firstName,e.lastName].filter(Boolean).join(' '))}${e.org?` · ${sanitizeHTML(e.org)}`:''}</div>`;
     } else if (match.type === 'ambiguous') {
       const opts = match.matches.map(e =>
         `<option value="${e.id}">${sanitizeHTML([e.firstName,e.lastName].filter(Boolean).join(' '))}${e.org?' ('+sanitizeHTML(e.org)+')':''}</option>`
       ).join('');
-      matchCell = `<span class="int-badge int-badge-warn">Multiple matches</span><select style="margin-top:4px;font-size:11px;width:100%;background:var(--navy-mid);border:1px solid var(--border);border-radius:4px;padding:3px 6px;color:var(--white)" onchange="intState.reviewed[${idx}].chosenId=this.value"><option value="">— pick one —</option>${opts}</select>`;
+      matchCell = `<span class="int-badge int-badge-warn">Multiple matches</span><select style="margin-top:4px;font-size:calc(12px*var(--fs,1));width:100%;background:var(--navy-mid);border:1px solid var(--border);border-radius:4px;padding:3px 6px;color:var(--white)" onchange="intState.reviewed[${idx}].chosenId=this.value"><option value="">— pick one —</option>${opts}</select>`;
     } else {
       matchCell = `<span class="int-badge int-badge-err">No match — skip</span>`;
     }
 
     // Other warnings shown under match cell
     const otherWarnHTML = otherWarns.map(w =>
-      `<div style="margin-top:3px;font-size:10px;color:var(--amber);font-weight:500">⚠ ${sanitizeHTML(w)}</div>`
+      `<div style="margin-top:3px;font-size:calc(12px*var(--fs,1));color:var(--amber);font-weight:500">⚠ ${sanitizeHTML(w)}</div>`
     ).join('');
 
     return `<tr class="${rowClass}">
@@ -2989,10 +3005,10 @@ async function runIntImport() {
 
   const skippedHTML = allSkipped.length > 0 ? `
     <div style="margin-top:20px;text-align:left;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
-      <div style="background:var(--navy-mid);padding:10px 14px;font-size:12px;font-weight:600;color:var(--white);border-bottom:1px solid var(--border)">
+      <div style="background:var(--navy-mid);padding:10px 14px;font-size:calc(13px*var(--fs,1));font-weight:600;color:var(--white);border-bottom:1px solid var(--border)">
         ${allSkipped.length} row${allSkipped.length!==1?'s':''} skipped — add these stakeholders to the registry first, then re-import
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11px">
+      <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--fs,1))">
         <thead>
           <tr style="background:var(--navy-rim)">
             <th style="padding:7px 12px;text-align:left;color:var(--fog);font-weight:600;border-bottom:1px solid var(--border)">Stakeholder (from file)</th>
@@ -3063,21 +3079,21 @@ function resetIntImport() {
       display: none;
     }
     #pi-err-panel h4 {
-      margin: 0 0 8px; color: #ff6b6b; font-size: 13px;
+      margin: 0 0 8px; color: #ff6b6b; font-size: calc(14px*var(--fs,1));
       display: flex; justify-content: space-between; align-items: center;
     }
-    #pi-err-panel h4 span { cursor: pointer; opacity: .7; font-size: 16px; }
+    #pi-err-panel h4 span { cursor: pointer; opacity: .7; font-size: calc(16px*var(--fs,1)); }
     #pi-err-panel h4 span:hover { opacity: 1; }
     .pi-err-entry {
-      border-bottom: 1px solid #333; padding: 6px 0; font-size: 11px;
+      border-bottom: 1px solid #333; padding: 6px 0; font-size: calc(12px*var(--fs,1));
     }
     .pi-err-entry:last-child { border-bottom: none; }
     .pi-err-msg { color: #ff6b6b; font-weight: 600; }
-    .pi-err-src { color: #8be9fd; font-size: 10px; margin-top: 2px; }
-    .pi-err-time { color: #6272a4; font-size: 10px; }
+    .pi-err-src { color: #8be9fd; font-size: calc(12px*var(--fs,1)); margin-top: 2px; }
+    .pi-err-time { color: #6272a4; font-size: calc(12px*var(--fs,1)); }
     #pi-err-clear {
       margin-top: 10px; background: #333; color: #ccc; border: none;
-      border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 11px;
+      border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: calc(12px*var(--fs,1));
     }
     #pi-err-clear:hover { background: #444; }
   `;

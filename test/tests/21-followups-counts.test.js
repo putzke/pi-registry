@@ -10,7 +10,7 @@
 // So the arithmetic is asserted here in both directions: the badge equals the
 // open-and-overdue list, and overdue is contained within it, never added to it.
 module.exports = {
-  name: 'follow-ups — overdue is part of the open count, and the labels say so',
+  name: 'follow-ups — Overdue · Coming up · Resolved tabs add up to the badge',
   async run({ t }) {
     t.seed();
     const app = await t.open('index.html', { email: 'putzke@demo.test' });
@@ -38,64 +38,57 @@ module.exports = {
       await app.page.evaluate(() => { S.fuProj = ''; S.projectFilter = ''; setView('followups'); });
       await app.page.waitForTimeout(200);
 
+      // Tabs since Dec 2026 (Jeff): Overdue · Coming up · Resolved. The first
+      // two split the outstanding set, so they add up to the badge — the old
+      // "Open & overdue / Overdue of those" tiles had to explain that they did
+      // NOT add up; tabs that partition the set need no explaining.
       const view = () => app.page.evaluate(() => {
         const main = document.getElementById('main');
-        const stats = [...main.querySelectorAll('.scope-stat')].map(el => ({
-          n: Number((el.querySelector('b') || {}).textContent),
-          label: (el.querySelector('span') || {}).textContent.trim(),
-          title: el.getAttribute('title') || '',
-        }));
-        const sel = document.getElementById('fu-status');
-        return { stats, badge: Number(document.getElementById('nb-fu').textContent),
+        const tabs = [...main.querySelectorAll('#fu-tabs .fu-tab')].map(b => ({
+          k: b.dataset.tab, on: b.classList.contains('on'),
+          label: b.firstChild.textContent.trim(),
+          n: Number(b.querySelector('.fu-count').textContent) }));
+        return { tabs, badge: Number(document.getElementById('nb-fu').textContent),
                  badgeTitle: document.getElementById('nb-fu').getAttribute('title') || '',
-                 value: sel.value, options: [...sel.options].map(o => o.value),
-                 labels: [...sel.options].map(o => o.text),
+                 seg: [...main.querySelectorAll('#fu-filters .fu-seg-btn')].map(b => (b.classList.contains('on') ? '*' : '') + b.dataset.k),
+                 oldSelects: !!(document.getElementById('fu-status') || document.getElementById('fu-user')),
+                 oldTiles: main.querySelectorAll('.scope-stat').length,
                  rows: main.querySelectorAll('tbody tr').length };
       });
 
       let v = await view();
+      t.eq(v.tabs.map(x => x.k + ':' + x.label), ['overdue:Overdue', 'upcoming:Coming up', 'resolved:Resolved'], 'three tabs, in order');
+      t.ok(!v.oldSelects && v.oldTiles === 0, 'the status / user dropdowns and the count tiles are gone');
+      t.eq(v.seg, ['*mine', 'unassigned', 'all'], 'Show: Assigned to me (selected) / Not assigned / Everyone');
 
       // ── the number the user asked about ─────────────────────────────────
       t.eq(v.badge, n.outstanding, 'the sidebar badge counts everything outstanding');
-      t.eq(v.stats[0].n, n.outstanding, 'the first tile is the same number');
-      t.eq(v.stats[1].n, n.overdue, 'the second tile is the overdue subset');
-      t.eq(v.stats[2].n, n.resolved, 'the third is resolved');
-      t.ok(v.stats[0].n + v.stats[1].n !== v.badge || v.stats[1].n === 0,
-           'the first two tiles are NOT meant to be summed');
+      t.eq(v.tabs[0].n, n.overdue, 'Overdue counts the overdue ones');
+      t.eq(v.tabs[1].n, n.notdue, 'Coming up counts the rest of the outstanding');
+      t.eq(v.tabs[0].n + v.tabs[1].n, v.badge, 'Overdue + Coming up = the badge');
+      t.eq(v.tabs[2].n, n.resolved, 'Resolved counts the resolved');
+      t.ok(/overdue ones included/i.test(v.badgeTitle), 'the badge tooltip explains what it counts');
 
-      // ── and the labels have to say so ───────────────────────────────────
-      t.ok(/open\s*&\s*overdue/i.test(v.stats[0].label),
-           `the open tile names both states — got "${v.stats[0].label}"`);
-      t.ok(/of those/i.test(v.stats[1].label),
-           `the overdue tile says it is part of them — got "${v.stats[1].label}"`);
-      t.ok(/not additional/i.test(v.stats[1].title), 'and its tooltip is explicit');
-      t.ok(/overdue ones included/i.test(v.badgeTitle),
-           'the badge tooltip explains what it counts');
-
-      // ── the default list matches the badge ──────────────────────────────
-      t.eq(v.value, 'open', 'the view opens on open & overdue');
-      t.eq(v.rows, n.outstanding, 'and lists exactly that many');
-      t.ok(/open\s*&\s*overdue/i.test(v.labels[v.options.indexOf('open')]),
-           'the dropdown option is named for what it does');
-
-      // ── the set people ASSUME "Open" means is now selectable ────────────
-      for (const [val, want] of [['notdue', n.notdue], ['overdue', n.overdue],
-                                 ['resolved', n.resolved],
-                                 ['all', n.outstanding + n.resolved]]) {
-        await app.page.evaluate(x => {
-          const s = document.getElementById('fu-status');
-          s.value = x; s.dispatchEvent(new Event('change'));
-        }, val);
+      // ── the default tab, and each tab's list ────────────────────────────
+      t.ok(v.tabs[0].on, 'with something overdue it opens on Overdue');
+      t.eq(v.rows, n.overdue, 'and lists exactly the overdue');
+      for (const [k, want] of [['upcoming', n.notdue], ['resolved', n.resolved], ['overdue', n.overdue]]) {
+        await app.page.evaluate(k => document.querySelector(`#fu-tabs .fu-tab[data-tab="${k}"]`).click(), k);
         await app.page.waitForTimeout(150);
         v = await view();
-        t.eq(v.rows, want, `"${val}" lists ${want}`);
-        t.eq(v.value, val, `and the select still reads "${val}"`);
+        t.eq(v.rows, want, `"${k}" lists ${want}`);
+        t.ok(v.tabs.find(x => x.k === k).on, `and its tab is lit`);
       }
+      // 'all' is still accepted by code that sets it (no tab lit).
+      await app.page.evaluate(() => { S.fuStatus = 'all'; renderFollowups(document.getElementById('main')); });
+      v = await view();
+      t.eq(v.rows, n.outstanding + n.resolved, '"all" lists everything');
 
-      // The two halves must reconstruct the whole — that is the check that
-      // would have caught a filter quietly dropping rows with no due date.
-      t.eq(n.notdue + n.overdue, n.outstanding,
-           'not-yet-due plus overdue equals the open & overdue list');
+      // Everyone: counts follow the Show filter.
+      const everyone = (await t.sql(`select count(*) filter (where not coalesce(follow_up_done,false))::int o from pi_interactions where follow_up`))[0].o;
+      await app.page.evaluate(() => { S.fuStatus = null; document.querySelector('#fu-filters .fu-seg-btn[data-k="all"]').click(); });
+      v = await view();
+      t.eq(v.tabs[0].n + v.tabs[1].n, everyone, 'Everyone: the two tabs add up to every outstanding follow-up');
 
       t.eq(app.errors, [], 'no page errors during the run');
     } finally {

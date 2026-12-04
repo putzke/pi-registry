@@ -14,6 +14,21 @@
 <meta name="theme-color" content="#1A3050">
 <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+// ── TEXT SIZE (begin) — the Large text switch. Every UI font size is
+// calc(Npx*var(--fs,1)); Large sets --fs. Same key and value in index.html,
+// mobile.html and importer.html (one browser, one choice).
+var CC_TEXT_LARGE=1.15;
+function ccApplyTextSize(){ var big=false; try{ big=localStorage.getItem('cc_text_size')==='large'; }catch(e){}
+  document.documentElement.style.setProperty('--fs', big?String(CC_TEXT_LARGE):'1'); return big; }
+ccApplyTextSize();
+function ccTextSizeLabels(){ var big=false; try{ big=localStorage.getItem('cc_text_size')==='large'; }catch(e){}
+  document.querySelectorAll('[data-text-size-btn]').forEach(function(b){ b.setAttribute('aria-pressed',String(big)); b.textContent=big?'Normal text':'Large text'; }); }
+function ccToggleTextSize(){ try{ if(localStorage.getItem('cc_text_size')==='large') localStorage.removeItem('cc_text_size'); else localStorage.setItem('cc_text_size','large'); }catch(e){}
+  ccApplyTextSize(); ccTextSizeLabels(); }
+document.addEventListener('DOMContentLoaded', ccTextSizeLabels);
+// ── TEXT SIZE (end)
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
@@ -24,14 +39,15 @@
   --border2:#CBD0D8;
   --navy:#1A3050;
   --navy-lt:#2D5080;
-  --sky:#2D7DD2;
+  --sky:#1E6CC0;
   --sky-lt:#4A9BE8;
-  --green:#1A9E6A;
+  --green:#137049;
   --amber:#D4860A;
+  --amber-tx:#9A5B00;
   --red:#C0392B;
   --text:#1A1F2E;
   --text2:#4A5568;
-  --text3:#8896A7;
+  --text3:#5A6576;
   --white:#FFFFFF;
   --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);
   --shadow-lg:0 4px 16px rgba(0,0,0,.12),0 8px 32px rgba(0,0,0,.08);
@@ -40,16 +56,16 @@
   --font:'DM Sans',system-ui,sans-serif;
   --mono:'DM Mono',monospace;
 }
-html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);font-size:15px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);font-size:calc(15px*var(--fs,1));-webkit-font-smoothing:antialiased;overflow-x:hidden}
 
 /* ── LAYOUT ── */
 .app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative;overflow-x:hidden}
 .hdr-logo{height:24px;width:157px;flex-shrink:0;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQ2lycnVzIENjIiB2aWV3Qm94PSIwIDAgMjQ4LjM4IDM4IiB3aWR0aD0iMjQ4LjM4IiBoZWlnaHQ9IjM4Ij4KPHBhdGggZD0iTTQuMTIgMjEuNzJWMjEuMDZRNC4xMiAxNy42NyA0LjQ2IDE1LjM3UTQuNzkgMTMuMDcgNS42IDExLjYzUTYuNDIgMTAuMTggNy44MiA5LjQyUTkuMjIgOC42NiAxMS4zNSA4LjM4UTEzLjQ3IDguMTEgMTYuNDYgOC4xMUgyMy4xNVEyNi41NyA4LjExIDI4LjkyIDguNDNRMzEuMjcgOC43NiAzMi43IDkuNzFRMzQuMTQgMTAuNjcgMzQuNzkgMTIuNTJRMzUuNDQgMTQuMzcgMzUuNDQgMTcuNDJIMzIuMjVRMzIuMjUgMTUuMDIgMzEuODIgMTMuNjhRMzEuMzggMTIuMzQgMzAuMzYgMTEuNzRRMjkuMzQgMTEuMTUgMjcuNTggMTEuMDFRMjUuODIgMTAuODYgMjMuMTUgMTAuODZIMTYuNDZRMTQuMDkgMTAuODYgMTIuNDYgMTEuMDFRMTAuODMgMTEuMTUgOS44MSAxMS42NVE4Ljc5IDEyLjE2IDguMjUgMTMuMjZRNy43MSAxNC4zNSA3LjUxIDE2LjI0UTcuMzEgMTguMTQgNy4zMSAyMS4wNlYyMS43MlE3LjMxIDI0LjU0IDcuNTEgMjYuNFE3LjcxIDI4LjI2IDguMjUgMjkuMzhROC43OSAzMC40OSA5LjgxIDMxLjA0UTEwLjgzIDMxLjU4IDEyLjQ2IDMxLjc1UTE0LjA5IDMxLjkyIDE2LjQ2IDMxLjkySDIzLjE1UTI1LjgyIDMxLjkyIDI3LjU4IDMxLjhRMjkuMzQgMzEuNjggMzAuMzYgMzEuMTJRMzEuMzggMzAuNTUgMzEuODIgMjkuMjNRMzIuMjUgMjcuOTEgMzIuMjUgMjUuNTJIMzUuNDRRMzUuNDQgMjguNTggMzQuNzkgMzAuNFEzNC4xNCAzMi4yMyAzMi43IDMzLjE1UTMxLjI3IDM0LjA3IDI4LjkyIDM0LjM3UTI2LjU3IDM0LjY3IDIzLjE1IDM0LjY3SDE2LjQ2UTEyLjcyIDM0LjY3IDEwLjMyIDM0LjE2UTcuOTEgMzMuNjYgNi41NiAzMi4zUTUuMiAzMC45NCA0LjY2IDI4LjM4UTQuMTIgMjUuODIgNC4xMiAyMS43MlpNNDEuNDggMzQuMTRWOC42NEg0NC42N1YzNC4xNFpNNTEuNzkgOC42NEg2OC44NVE3Mi41OSA4LjY0IDc0Ljg3IDguOTdRNzcuMTUgOS4zIDc4LjMzIDEwLjEyUTc5LjUxIDEwLjkzIDc5LjkzIDEyLjM0UTgwLjM0IDEzLjc1IDgwLjM0IDE1LjkxVjE2LjU4UTgwLjM0IDE4LjU3IDc5Ljg3IDIwUTc5LjQgMjEuNDQgNzguMDUgMjIuMzNRNzYuNzEgMjMuMjIgNzQuMDcgMjMuNThMNzkuNjEgMzQuMTRINzYuNDJMNzAuOTkgMjMuODFRNzAuNjYgMjMuODMgNzAuMzEgMjMuODNRNjkuOTUgMjMuODMgNjkuNTcgMjMuODNINTQuOTdWMzQuMTRINTEuNzlaTTU0Ljk3IDIxLjA3SDY5LjA3UTcxLjkxIDIxLjA3IDczLjU0IDIwLjg4UTc1LjE4IDIwLjY5IDc1Ljk1IDIwLjIxUTc2LjcyIDE5LjczIDc2Ljk0IDE4Ljg1UTc3LjE1IDE3Ljk3IDc3LjE1IDE2LjU4VjE1LjkxUTc3LjE1IDE0LjMzIDc2Ljg2IDEzLjQyUTc2LjU2IDEyLjUxIDc1LjY2IDEyLjA4UTc0Ljc2IDExLjY0IDcyLjk5IDExLjUyUTcxLjIxIDExLjQgNjguMjQgMTEuNEg1NC45N1pNODcuMTEgOC42NEgxMDQuMThRMTA3LjkyIDguNjQgMTEwLjIgOC45N1ExMTIuNDggOS4zIDExMy42NiAxMC4xMlExMTQuODQgMTAuOTMgMTE1LjI1IDEyLjM0UTExNS42NyAxMy43NSAxMTUuNjcgMTUuOTFWMTYuNThRMTE1LjY3IDE4LjU3IDExNS4yIDIwUTExNC43MiAyMS40NCAxMTMuMzggMjIuMzNRMTEyLjAzIDIzLjIyIDEwOS4zOSAyMy41OEwxMTQuOTQgMzQuMTRIMTExLjc1TDEwNi4zMiAyMy44MVExMDUuOTkgMjMuODMgMTA1LjYzIDIzLjgzUTEwNS4yOCAyMy44MyAxMDQuODkgMjMuODNIOTAuM1YzNC4xNEg4Ny4xMVpNOTAuMyAyMS4wN0gxMDQuNFExMDcuMjQgMjEuMDcgMTA4Ljg3IDIwLjg4UTExMC41MSAyMC42OSAxMTEuMjggMjAuMjFRMTEyLjA1IDE5LjczIDExMi4yNyAxOC44NVExMTIuNDggMTcuOTcgMTEyLjQ4IDE2LjU4VjE1LjkxUTExMi40OCAxNC4zMyAxMTIuMTggMTMuNDJRMTExLjg4IDEyLjUxIDExMC45OSAxMi4wOFExMTAuMDkgMTEuNjQgMTA4LjMxIDExLjUyUTEwNi41NCAxMS40IDEwMy41NyAxMS40SDkwLjNaTTEzMy43OCAzNC42N1ExMzAuMDUgMzQuNjcgMTI3LjY0IDM0LjE2UTEyNS4yMyAzMy42NiAxMjMuODggMzIuM1ExMjIuNTIgMzAuOTQgMTIxLjk5IDI4LjM4UTEyMS40NSAyNS44MiAxMjEuNDUgMjEuNzJWOC42NEgxMjQuNjNWMjEuNzJRMTI0LjYzIDI0LjU0IDEyNC44MyAyNi40UTEyNS4wMyAyOC4yNiAxMjUuNTggMjkuMzhRMTI2LjEzIDMwLjQ5IDEyNy4xNSAzMS4wNFExMjguMTcgMzEuNTggMTI5LjggMzEuNzVRMTMxLjQyIDMxLjkyIDEzMy43OCAzMS45MkgxMzkuNzlRMTQyLjE2IDMxLjkyIDE0My43OCAzMS43NVExNDUuNCAzMS41OCAxNDYuNDIgMzEuMDRRMTQ3LjQ0IDMwLjQ5IDE0Ny45OSAyOS4zOFExNDguNTQgMjguMjYgMTQ4Ljc0IDI2LjRRMTQ4Ljk0IDI0LjU0IDE0OC45NCAyMS43MlY4LjY0SDE1Mi4xM1YyMS43MlExNTIuMTMgMjUuODIgMTUxLjU5IDI4LjM4UTE1MS4wNSAzMC45NCAxNDkuNjkgMzIuM1ExNDguMzQgMzMuNjYgMTQ1LjkzIDM0LjE2UTE0My41MyAzNC42NyAxMzkuNzkgMzQuNjdaTTE4NS4zOSAyNi43N1ExODUuMzkgMjUuMjkgMTg1LjE2IDI0LjQ0UTE4NC45MyAyMy42IDE4NC4xMiAyMy4xOVExODMuMyAyMi43OCAxODEuNTkgMjIuNjZRMTc5Ljg4IDIyLjU0IDE3Ni45MSAyMi40OUwxNjcuNjggMjIuMzVRMTY0LjI2IDIyLjMgMTYyLjE5IDIxLjk0UTE2MC4xMSAyMS41NyAxNTkuMDUgMjAuNzhRMTU3Ljk4IDIwIDE1Ny42MyAxOC42N1ExNTcuMjcgMTcuMzQgMTU3LjI3IDE1LjM1UTE1Ny4yNyAxMy4xNyAxNTcuNzYgMTEuNzZRMTU4LjI1IDEwLjM1IDE1OS41NCA5LjU1UTE2MC44MiA4Ljc2IDE2My4xOCA4LjQzUTE2NS41NCA4LjExIDE2OS4yNyA4LjExSDE3Ni4zOFExNzkuNzcgOC4xMSAxODIuMDIgOC4zMlExODQuMjggOC41NCAxODUuNjEgOS4zMlExODYuOTQgMTAuMSAxODcuNTEgMTEuNzRRMTg4LjA4IDEzLjM5IDE4OC4wOCAxNi4yNkgxODQuOVExODQuOSAxNC4wNCAxODQuNDcgMTIuOVExODQuMDUgMTEuNzYgMTgzLjA4IDExLjM1UTE4Mi4xMSAxMC45MyAxODAuNDYgMTAuOVExNzguODIgMTAuODYgMTc2LjM4IDEwLjg2SDE2OS40NFExNjYuNDcgMTAuODYgMTY0LjY4IDEwLjk4UTE2Mi45IDExLjEgMTYxLjk5IDExLjUxUTE2MS4wNyAxMS45MyAxNjAuNzcgMTIuODRRMTYwLjQ2IDEzLjc1IDE2MC40NiAxNS4zNVExNjAuNDYgMTYuNjkgMTYwLjY3IDE3LjUxUTE2MC44OSAxOC4zMiAxNjEuNjUgMTguNzRRMTYyLjQgMTkuMTcgMTYzLjk4IDE5LjMyUTE2NS41NiAxOS40OCAxNjguMjggMTkuNTFMMTc4LjE3IDE5LjY1UTE4MS42NiAxOS43IDE4My43NCAyMC4wNVExODUuODMgMjAuNDEgMTg2Ljg2IDIxLjIxUTE4Ny45IDIyIDE4OC4yNCAyMy4zNlExODguNTggMjQuNzEgMTg4LjU4IDI2Ljc3UTE4OC41OCAyOS4wMSAxODguMTYgMzAuNTNRMTg3LjczIDMyLjA1IDE4Ni41MiAzMi45NlExODUuMzEgMzMuODcgMTgzLjAyIDM0LjI3UTE4MC43MyAzNC42NyAxNzYuOTkgMzQuNjdIMTY5LjIyUTE2NS44MiAzNC42NyAxNjMuNTEgMzQuMzdRMTYxLjIxIDM0LjA3IDE1OS44NCAzMy4xN1ExNTguNDcgMzIuMjYgMTU3Ljg3IDMwLjQ3UTE1Ny4yNyAyOC42OCAxNTcuMjcgMjUuNjlIMTYwLjQ2UTE2MC40NiAyOC4wMyAxNjAuODQgMjkuMzFRMTYxLjIyIDMwLjU5IDE2Mi4xOCAzMS4xNFExNjMuMTMgMzEuNyAxNjQuODUgMzEuODFRMTY2LjU3IDMxLjkyIDE2OS4yMiAzMS45MkgxNzYuODNRMTc5LjggMzEuOTIgMTgxLjUzIDMxLjcyUTE4My4yNSAzMS41MyAxODQuMDggMzAuOTlRMTg0LjkxIDMwLjQ1IDE4NS4xNSAyOS40NFExODUuMzkgMjguNDMgMTg1LjM5IDI2Ljc3WiIgZmlsbD0iI0ZGRkZGRiI+PC9wYXRoPgo8cmVjdCB4PSIyMDIuMjUiIHk9IjIuNzUiIHdpZHRoPSI0My4zNyIgaGVpZ2h0PSIyNC4yOCIgcng9IjIuMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1QTZDOSIgc3Ryb2tlLXdpZHRoPSIxLjUiPjwvcmVjdD4KPHBhdGggZD0iTTIwOS44NCAxNi43NlYxNi40M1EyMDkuODQgMTQuNzQgMjEwLjAxIDEzLjU5UTIxMC4xNyAxMi40NCAyMTAuNTggMTEuNzFRMjEwLjk5IDEwLjk5IDIxMS42OSAxMC42MVEyMTIuMzkgMTAuMjMgMjEzLjQ1IDEwLjA5UTIxNC41MiA5Ljk1IDIxNi4wMSA5Ljk1SDIxOS4zNlEyMjEuMDcgOS45NSAyMjIuMjQgMTAuMTJRMjIzLjQxIDEwLjI4IDIyNC4xMyAxMC43NlEyMjQuODUgMTEuMjMgMjI1LjE3IDEyLjE2UTIyNS41IDEzLjA4IDIyNS41IDE0LjYxSDIyMy45UTIyMy45IDEzLjQxIDIyMy42OSAxMi43NFEyMjMuNDcgMTIuMDcgMjIyLjk2IDExLjc3UTIyMi40NSAxMS40NyAyMjEuNTcgMTEuNFEyMjAuNjkgMTEuMzMgMjE5LjM2IDExLjMzSDIxNi4wMVEyMTQuODIgMTEuMzMgMjE0LjAxIDExLjRRMjEzLjIgMTEuNDcgMjEyLjY5IDExLjczUTIxMi4xOCAxMS45OCAyMTEuOTEgMTIuNTNRMjExLjY0IDEzLjA4IDIxMS41NCAxNC4wMlEyMTEuNDQgMTQuOTcgMjExLjQ0IDE2LjQzVjE2Ljc2UTIxMS40NCAxOC4xNyAyMTEuNTQgMTkuMVEyMTEuNjQgMjAuMDMgMjExLjkxIDIwLjU5UTIxMi4xOCAyMS4xNCAyMTIuNjkgMjEuNDJRMjEzLjIgMjEuNjkgMjE0LjAxIDIxLjc3UTIxNC44MiAyMS44NiAyMTYuMDEgMjEuODZIMjE5LjM2UTIyMC42OSAyMS44NiAyMjEuNTcgMjEuOFEyMjIuNDUgMjEuNzQgMjIyLjk2IDIxLjQ2UTIyMy40NyAyMS4xOCAyMjMuNjkgMjAuNTJRMjIzLjkgMTkuODYgMjIzLjkgMTguNjZIMjI1LjVRMjI1LjUgMjAuMTkgMjI1LjE3IDIxLjFRMjI0Ljg1IDIyLjAyIDIyNC4xMyAyMi40OFEyMjMuNDEgMjIuOTQgMjIyLjI0IDIzLjA5UTIyMS4wNyAyMy4yNCAyMTkuMzYgMjMuMjRIMjE2LjAxUTIxNC4xNCAyMy4yNCAyMTIuOTQgMjIuOThRMjExLjc0IDIyLjczIDIxMS4wNiAyMi4wNVEyMTAuMzggMjEuMzcgMjEwLjExIDIwLjA5UTIwOS44NCAxOC44MSAyMDkuODQgMTYuNzZaTTIzMi43IDIzLjE1UTIzMS4xIDIzLjE1IDIyOS45OCAyMi45OVEyMjguODYgMjIuODMgMjI4LjE3IDIyLjMzUTIyNy40OCAyMS44MiAyMjcuMTcgMjAuODJRMjI2Ljg1IDE5LjgyIDIyNi44NSAxOC4xNFEyMjYuODUgMTYuNTEgMjI3LjE3IDE1LjUzUTIyNy40OCAxNC41NSAyMjguMTcgMTQuMDVRMjI4Ljg2IDEzLjU2IDIyOS45OCAxMy4zOVEyMzEuMSAxMy4yMiAyMzIuNyAxMy4yMlEyMzQuNjIgMTMuMjIgMjM1Ljg2IDEzLjQ0UTIzNy4xIDEzLjY2IDIzNy43IDE0LjM1UTIzOC4zIDE1LjAzIDIzOC4zIDE2LjQySDIzNi43N1EyMzYuNzcgMTUuNjIgMjM2LjQ0IDE1LjIyUTIzNi4xMSAxNC44MiAyMzUuMjMgMTQuNjlRMjM0LjM1IDE0LjU1IDIzMi43IDE0LjU1UTIzMS4yMyAxNC41NSAyMzAuMzYgMTQuNjhRMjI5LjUgMTQuOCAyMjkuMDkgMTUuMTZRMjI4LjY5IDE1LjUyIDIyOC41NiAxNi4yNFEyMjguNDQgMTYuOTUgMjI4LjQ0IDE4LjE0UTIyOC40NCAxOS4zNyAyMjguNTYgMjAuMTFRMjI4LjY5IDIwLjg0IDIyOS4wOSAyMS4yMVEyMjkuNSAyMS41OCAyMzAuMzYgMjEuN1EyMzEuMjMgMjEuODIgMjMyLjcgMjEuODJRMjMzLjk2IDIxLjgyIDIzNC43NSAyMS43NVEyMzUuNTUgMjEuNjggMjM1Ljk5IDIxLjQ3UTIzNi40MyAyMS4yNiAyMzYuNiAyMC44NlEyMzYuNzcgMjAuNDUgMjM2Ljc3IDE5Ljc4SDIzOC4zUTIzOC4zIDIwLjg5IDIzNy45NyAyMS41N1EyMzcuNjMgMjIuMjQgMjM2Ljk1IDIyLjU4UTIzNi4yNyAyMi45MiAyMzUuMjEgMjMuMDRRMjM0LjE2IDIzLjE1IDIzMi43IDIzLjE1WiIgZmlsbD0iIzM1QTZDOSI+PC9wYXRoPgo8L3N2Zz4K) left center/contain no-repeat}
 .topbar{background:var(--navy);padding:12px 16px 10px;display:flex;align-items:center;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:100}
 .topbar-back{background:rgba(255,255,255,.12);border:none;border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;flex-shrink:0}
-.topbar-title{flex:1;font-size:16px;font-weight:600;color:#fff;letter-spacing:-.3px}
-.topbar-sub{font-size:11px;color:rgba(255,255,255,.6);font-weight:400;margin-top:1px}
-.topbar-action{background:var(--sky);border:none;border-radius:8px;padding:0 14px;height:36px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font)}
+.topbar-title{flex:1;font-size:calc(16px*var(--fs,1));font-weight:600;color:#fff;letter-spacing:-.3px}
+.topbar-sub{font-size:calc(12px*var(--fs,1));color:rgba(255,255,255,.6);font-weight:400;margin-top:1px}
+.topbar-action{background:var(--sky);border:none;border-radius:8px;padding:0 14px;height:36px;color:#fff;font-size:calc(14px*var(--fs,1));font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font)}
 
 .content{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 .content.no-pad{padding:0;gap:0}
@@ -59,15 +75,15 @@ html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--t
 .bottom-nav{background:var(--surface);border-top:1px solid var(--border);padding:8px 0 calc(8px + env(safe-area-inset-bottom));display:flex;flex-shrink:0;position:sticky;bottom:0;z-index:100}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:transparent;cursor:pointer;padding:6px 4px;position:relative}
 .nav-item svg{width:22px;height:22px;stroke:var(--text3);transition:stroke .15s}
-.nav-item .nav-label{font-size:10px;color:var(--text3);font-weight:500;transition:color .15s}
+.nav-item .nav-label{font-size:calc(12px*var(--fs,1));color:var(--text3);font-weight:500;transition:color .15s}
 .nav-item.active svg{stroke:var(--sky)}
 .nav-item.active .nav-label{color:var(--sky)}
-.nav-badge{position:absolute;top:4px;right:calc(50% - 18px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 5px;min-width:16px;text-align:center}
+.nav-badge{position:absolute;top:4px;right:calc(50% - 18px);background:var(--red);color:#fff;font-size:calc(12px*var(--fs,1));font-weight:700;border-radius:10px;padding:1px 5px;min-width:16px;text-align:center}
 
 /* ── CARDS ── */
 .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border)}
 .card-header{padding:14px 16px 10px;border-bottom:1px solid var(--border)}
-.card-title{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.card-title{font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
 .card-body{padding:14px 16px}
 
 /* ── LIST ITEMS ── */
@@ -75,21 +91,21 @@ html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--t
 .list-item:active{background:var(--surface2)}
 .list-item:last-child{border-bottom:none}
 .list-item:active{background:var(--surface2)}
-.item-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;font-family:var(--mono)}
+.item-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(14px*var(--fs,1));font-weight:700;flex-shrink:0;font-family:var(--mono)}
 .item-body{flex:1;min-width:0}
-.item-name{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-sub{font-size:12px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-name{font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
 .item-arrow{color:var(--text3)}
-.item-meta{font-size:11px;color:var(--text3)}
+.item-meta{font-size:calc(12px*var(--fs,1));color:var(--text3)}
 
 /* ── PROJECT PILL ── */
-.proj-pill{display:inline-flex;align-items:center;gap:4px;background:var(--navy);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;font-family:var(--mono)}
+.proj-pill{display:inline-flex;align-items:center;gap:4px;background:var(--navy);color:#fff;border-radius:20px;padding:3px 10px;font-size:calc(12px*var(--fs,1));font-weight:600;font-family:var(--mono)}
 .proj-dot{width:6px;height:6px;border-radius:50%;background:var(--sky-lt)}
 .proj-dot.hold{background:var(--amber)}
 
 /* ── BADGES ── */
-.badge{display:inline-flex;align-items:center;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:600}
+.badge{display:inline-flex;align-items:center;border-radius:20px;padding:2px 8px;font-size:calc(12px*var(--fs,1));font-weight:600}
 .b-sky{background:#EBF5FF;color:#1A5FB4}
 .b-green{background:#E8F8F0;color:#1A7A50}
 .b-amber{background:#FEF3CD;color:#8A5A00}
@@ -97,25 +113,25 @@ html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--t
 .b-gray{background:var(--surface2);color:var(--text2)}
 .b-navy{background:var(--navy);color:#fff}
 .b-review{background:#FBF0D9;color:#8A5A00;border:1px solid #E8C77A}
-.review-note{margin:12px 16px 0;padding:12px 14px;background:#FFF8E8;border:1px solid #E8C77A;border-left:4px solid #D9A441;border-radius:var(--radius-sm);font-size:13px;line-height:1.5;color:#5C4200}
+.review-note{margin:12px 16px 0;padding:12px 14px;background:#FFF8E8;border:1px solid #E8C77A;border-left:4px solid #D9A441;border-radius:var(--radius-sm);font-size:calc(14px*var(--fs,1));line-height:1.5;color:#5C4200}
 
 /* ── FORM FIELDS ── */
 .form-group{display:flex;flex-direction:column;gap:6px}
-.form-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
-.form-input{background:var(--surface);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;font-size:15px;font-family:var(--font);color:var(--text);outline:none;width:100%;transition:border-color .15s}
+.form-label{font-size:calc(13px*var(--fs,1));font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+.form-input{background:var(--surface);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;font-size:calc(15px*var(--fs,1));font-family:var(--font);color:var(--text);outline:none;width:100%;transition:border-color .15s}
 .form-input:focus{border-color:var(--sky)}
 .form-input::placeholder{color:var(--text3)}
 .form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238896A7' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
-.stake-opt{padding:11px 13px;font-size:15px;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border)}
+.stake-opt{padding:11px 13px;font-size:calc(15px*var(--fs,1));color:var(--text);cursor:pointer;border-bottom:1px solid var(--border)}
 .stake-opt:last-child{border-bottom:none}
 .stake-opt:active,.stake-opt.hovered{background:var(--surface2)}
-.stake-opt-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.stake-opt-sub{font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px}
 textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
 
 /* ── TOGGLE ROW ── */
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
-.toggle-label{font-size:14px;color:var(--text);font-weight:500}
-.toggle-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.toggle-label{font-size:calc(14px*var(--fs,1));color:var(--text);font-weight:500}
+.toggle-sub{font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px}
 .toggle{position:relative;width:44px;height:26px;flex-shrink:0}
 .toggle input{opacity:0;width:0;height:0;position:absolute}
 .toggle-track{position:absolute;inset:0;background:var(--border2);border-radius:13px;transition:background .2s;cursor:pointer}
@@ -124,61 +140,61 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
 .toggle input:checked~.toggle-thumb{transform:translateX(18px)}
 
 /* ── BUTTONS ── */
-.btn-primary{background:var(--sky);color:#fff;border:none;border-radius:var(--radius-sm);padding:14px;font-size:15px;font-weight:600;width:100%;cursor:pointer;font-family:var(--font);transition:background .15s;letter-spacing:-.2px}
+.btn-primary{background:var(--sky);color:#fff;border:none;border-radius:var(--radius-sm);padding:14px;font-size:calc(15px*var(--fs,1));font-weight:600;width:100%;cursor:pointer;font-family:var(--font);transition:background .15s;letter-spacing:-.2px}
 .btn-primary:active{background:var(--navy-lt)}
-.btn-secondary{background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:13px;font-size:15px;font-weight:500;width:100%;cursor:pointer;font-family:var(--font)}
-.btn-ghost{background:transparent;color:var(--sky);border:none;padding:8px 0;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font)}
-.btn-danger{background:#FDE8E6;color:var(--red);border:none;border-radius:var(--radius-sm);padding:13px;font-size:15px;font-weight:600;width:100%;cursor:pointer;font-family:var(--font)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:13px;font-size:calc(15px*var(--fs,1));font-weight:500;width:100%;cursor:pointer;font-family:var(--font)}
+.btn-ghost{background:transparent;color:var(--sky);border:none;padding:8px 0;font-size:calc(14px*var(--fs,1));font-weight:600;cursor:pointer;font-family:var(--font)}
+.btn-danger{background:#FDE8E6;color:var(--red);border:none;border-radius:var(--radius-sm);padding:13px;font-size:calc(15px*var(--fs,1));font-weight:600;width:100%;cursor:pointer;font-family:var(--font)}
 
 /* ── SECTION HEADER ── */
-.section-hdr{padding:16px 16px 8px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.section-hdr{padding:16px 16px 8px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
 
 /* ── STATS ROW ── */
 .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat-card{background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);padding:12px;text-align:center}
-.stat-val{font-size:24px;font-weight:700;letter-spacing:-.5px}
-.stat-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.stat-val{font-size:calc(24px*var(--fs,1));font-weight:700;letter-spacing:-.5px}
+.stat-lbl{font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px}
 
 /* ── EMPTY STATE ── */
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;gap:8px}
 .empty svg{color:var(--text3);opacity:.4}
-.empty-title{font-size:15px;font-weight:600;color:var(--text2)}
-.empty-sub{font-size:13px;color:var(--text3);line-height:1.5}
+.empty-title{font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--text2)}
+.empty-sub{font-size:calc(14px*var(--fs,1));color:var(--text3);line-height:1.5}
 
 /* ── TOAST ── */
-.toast{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:999;white-space:nowrap;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:20px;font-size:calc(14px*var(--fs,1));font-weight:500;opacity:0;transition:all .25s;z-index:999;white-space:nowrap;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ── SEARCH BAR ── */
 .search-bar{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:0 12px;margin:0 16px 8px}
 .search-bar svg{color:var(--text3);flex-shrink:0}
-.search-bar input{flex:1;border:none;background:transparent;padding:11px 0;font-size:15px;font-family:var(--font);color:var(--text);outline:none}
+.search-bar input{flex:1;border:none;background:transparent;padding:11px 0;font-size:calc(15px*var(--fs,1));font-family:var(--font);color:var(--text);outline:none}
 .search-bar input::placeholder{color:var(--text3)}
 
 /* ── FU ITEM ── */
 .fu-item{padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
 .fu-item:last-child{border-bottom:none}
-.fu-due{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.fu-due{font-size:calc(12px*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
 .fu-due.overdue{color:var(--red)}
-.fu-due.open{color:var(--amber)}
-.fu-note{font-size:14px;color:var(--text);line-height:1.4;margin-bottom:6px}
-.fu-meta{font-size:14px;font-weight:600;color:var(--sky)}
+.fu-due.open{color:var(--amber-tx)}
+.fu-note{font-size:calc(14px*var(--fs,1));color:var(--text);line-height:1.4;margin-bottom:6px}
+.fu-meta{font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--sky)}
 .fu-actions{display:flex;gap:8px;margin-top:10px}
-.fu-btn{flex:1;padding:8px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;border:none;cursor:pointer;font-family:var(--font)}
+.fu-btn{flex:1;padding:8px;border-radius:var(--radius-sm);font-size:calc(14px*var(--fs,1));font-weight:600;border:none;cursor:pointer;font-family:var(--font)}
 .fu-btn-resolve{background:var(--green);color:#fff}
 .fu-btn-edit{background:var(--surface2);color:var(--text)}
 
 /* ── DIVIDER ── */
 .divider{height:1px;background:var(--border);margin:4px 0}
-.divider-label{height:32px;display:flex;align-items:center;padding:0 16px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;background:var(--surface2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.divider-label{height:32px;display:flex;align-items:center;padding:0 16px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;background:var(--surface2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 
 /* ── INTERACTION LOG ITEM ── */
 .int-item{padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface);transition:background .1s}
 .int-item:active{background:var(--surface2)}
 .int-item:last-child{border-bottom:none}
 .int-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.int-date{font-size:14px;font-weight:600;font-family:var(--mono);color:var(--text)}
-.int-summary{font-size:14px;color:var(--text);line-height:1.5;margin-top:2px}
+.int-date{font-size:calc(14px*var(--fs,1));font-weight:600;font-family:var(--mono);color:var(--text)}
+.int-summary{font-size:calc(14px*var(--fs,1));color:var(--text);line-height:1.5;margin-top:2px}
 .int-meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 
 /* ── SCREEN TRANSITIONS ── */
@@ -187,9 +203,9 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
 
 /* ── DETAIL HEADER ── */
 .detail-hero{background:var(--navy);padding:20px 16px 16px;color:#fff}
-.detail-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;font-family:var(--mono);margin-bottom:12px}
-.detail-name{font-size:20px;font-weight:700;letter-spacing:-.3px}
-.detail-org{font-size:13px;color:rgba(255,255,255,.65);margin-top:3px}
+.detail-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(20px*var(--fs,1));font-weight:700;font-family:var(--mono);margin-bottom:12px}
+.detail-name{font-size:calc(20px*var(--fs,1));font-weight:700;letter-spacing:-.3px}
+.detail-org{font-size:calc(14px*var(--fs,1));color:rgba(255,255,255,.65);margin-top:3px}
 .detail-pills{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 
 /* ── MODAL SHEET ── */
@@ -198,25 +214,25 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
 .sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-height:calc(100dvh - 60px);max-height:calc(100vh - 60px);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);overflow-x:hidden}
 .sheet-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 0}
 .sheet-header{padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.sheet-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.sheet-title{font-size:calc(17px*var(--fs,1));font-weight:700;letter-spacing:-.3px}
 .sheet-close{background:var(--surface2);border:none;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2)}
 .sheet-body{padding:16px 16px 32px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
 .sheet-footer{padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
 
 /* ── ANON TOGGLE ── */
 .anon-bar{background:#FEF3CD;border:1.5px solid #F6C85A;border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:10px}
-.anon-bar label{font-size:13px;font-weight:500;color:#6B4400;flex:1;cursor:pointer}
+.anon-bar label{font-size:calc(14px*var(--fs,1));font-weight:500;color:#6B4400;flex:1;cursor:pointer}
 
 /* ── CONTACT ACTION ROW ── */
 .contact-actions{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)}
 .contact-action{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--surface2);border-radius:var(--radius-sm);padding:10px;border:none;cursor:pointer;text-decoration:none}
 .contact-action svg{color:var(--sky)}
-.contact-action span{font-size:11px;font-weight:600;color:var(--text2)}
+.contact-action span{font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--text2)}
 
 /* ── PROJECT SELECTOR ── */
 .proj-selector{padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.proj-selector select{flex:1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:8px 32px 8px 10px;font-size:14px;font-family:var(--font);color:var(--text);background-color:var(--surface);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238896A7' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;outline:none}
-.proj-selector-label{font-size:12px;font-weight:600;color:var(--text3);white-space:nowrap}
+.proj-selector select{flex:1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:8px 32px 8px 10px;font-size:calc(14px*var(--fs,1));font-family:var(--font);color:var(--text);background-color:var(--surface);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238896A7' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;outline:none}
+.proj-selector-label{font-size:calc(13px*var(--fs,1));font-weight:600;color:var(--text3);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -255,14 +271,15 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
       <!-- Recent interactions -->
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <div style="font-size:14px;font-weight:700;color:var(--text)">Recent interactions</div>
-          <button class="btn-ghost" style="font-size:13px" onclick="showScreen('screen-interactions')">See all</button>
+          <div style="font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--text)">Recent interactions</div>
+          <button class="btn-ghost" style="font-size:calc(14px*var(--fs,1))" onclick="showScreen('screen-interactions')">See all</button>
         </div>
         <div class="card" id="home-int-list"></div>
       </div>
       <!-- Phones are sent here from index.html; this is the way back, remembered on this device. -->
       <div style="text-align:center;padding:18px 0 6px">
-        <a href="index.html?desktop=1" style="font-size:13px;color:var(--text3);text-decoration:underline">Use full desktop site</a>
+        <button type="button" data-text-size-btn aria-pressed="false" onclick="ccToggleTextSize()" style="display:block;margin:0 auto 14px;font:inherit;font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--navy);background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:9px 18px;cursor:pointer">Large text</button>
+        <a href="index.html?desktop=1" style="font-size:calc(14px*var(--fs,1));color:var(--text3);text-decoration:underline">Use full desktop site</a>
       </div>
     </div>
     <!-- Bottom nav -->
@@ -274,17 +291,17 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
   ══════════════════════════════════════════ -->
   <div class="screen" id="screen-contacts">
     <div class="topbar">
-      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px">Contacts</div></div>
+      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))">Contacts</div></div>
       <button class="topbar-action" onclick="openSheet('sheet-add-stakeholder')">+ Add Stakeholder</button>
     </div>
     <div style="padding:10px 16px 6px;background:var(--surface);border-bottom:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="proj-selector-label">Project</span>
-        <select id="contacts-proj" onchange="renderContacts()" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:7px 10px;font-size:14px;font-family:var(--font)">
+        <select id="contacts-proj" onchange="renderContacts()" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:7px 10px;font-size:calc(14px*var(--fs,1));font-family:var(--font)">
           <option value="">Master list only</option>
         </select>
       </div>
-      <div id="contacts-caption" style="font-size:11px;color:var(--text3);margin-top:5px">Showing master stakeholder list only — select a project to see all project contacts</div>
+      <div id="contacts-caption" style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:5px">Showing master stakeholder list only — select a project to see all project contacts</div>
     </div>
     <div class="content no-pad" style="overflow-y:auto">
       <div style="padding:10px 16px 4px">
@@ -306,7 +323,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
       <button class="topbar-back" onclick="showScreen(window._detailBackTo||'screen-contacts')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <div style="flex:1;display:flex;align-items:center;gap:8px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px" id="detail-topbar-name">Contact</div></div>
+      <div style="flex:1;display:flex;align-items:center;gap:8px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))" id="detail-topbar-name">Contact</div></div>
       <button class="topbar-action" onclick="openSheet('sheet-log')">Log</button>
     </div>
     <div style="overflow-y:auto;flex:1" id="detail-body"></div>
@@ -317,7 +334,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
   ══════════════════════════════════════════ -->
   <div class="screen" id="screen-interactions">
     <div class="topbar">
-      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px">Interactions</div></div>
+      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))">Interactions</div></div>
       <button class="topbar-action" onclick="openSheet('sheet-log')">+ Log Interaction</button>
     </div>
     <div class="proj-selector">
@@ -343,7 +360,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
   ══════════════════════════════════════════ -->
   <div class="screen" id="screen-followups">
     <div class="topbar">
-      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px">Follow-ups</div></div>
+      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))">Follow-ups</div></div>
     </div>
     <div class="proj-selector">
       <span class="proj-selector-label">Project</span>
@@ -354,8 +371,8 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
     <div class="proj-selector">
       <span class="proj-selector-label">Showing</span>
       <select id="fu-user" onchange="renderFollowupsList()">
-        <option value="mine">My follow-ups</option>
-        <option value="all">All follow-ups</option>
+        <option value="mine">Assigned to me</option>
+        <option value="all">Everyone’s</option>
       </select>
     </div>
 
@@ -370,7 +387,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
   ══════════════════════════════════════════ -->
   <div class="screen" id="screen-issues">
     <div class="topbar">
-      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px">Issues</div>
+      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))">Issues</div>
       </div>
     </div>
     <div class="proj-selector">
@@ -380,11 +397,11 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
       </select>
     </div>
     <div style="display:flex;gap:6px;padding:6px 12px 0">
-      <select id="iss-status-filter" onchange="renderIssuesList()" style="flex:1;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text1)">
+      <select id="iss-status-filter" onchange="renderIssuesList()" style="flex:1;font-size:calc(13px*var(--fs,1));padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text1)">
         <option value="">All statuses</option>
         <option>Open</option><option>In Progress</option><option>Resolved</option><option>Monitoring</option>
       </select>
-      <select id="iss-pri-filter" onchange="renderIssuesList()" style="flex:1;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text1)">
+      <select id="iss-pri-filter" onchange="renderIssuesList()" style="flex:1;font-size:calc(13px*var(--fs,1));padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text1)">
         <option value="">All priorities</option>
         <option>High</option><option>Medium</option><option>Low</option>
       </select>
@@ -395,11 +412,11 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
     <!-- Issue detail panel (slides up) -->
     <div id="iss-detail-panel" style="display:none;position:fixed;top:0;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));background:var(--bg);z-index:149;overflow-y:auto;padding-bottom:16px">
       <div style="position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;z-index:10">
-        <button onclick="closeIssueDetail()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;flex-shrink:0">
+        <button onclick="closeIssueDetail()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--accent);font-size:calc(14px*var(--fs,1));font-weight:600;flex-shrink:0">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           Issues
         </button>
-        <div style="font-size:15px;font-weight:600;color:var(--text1);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="iss-detail-title">Issue detail</div>
+        <div style="font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--text1);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="iss-detail-title">Issue detail</div>
       </div>
       <div id="iss-detail-body" style="padding:16px"></div>
     </div>
@@ -411,7 +428,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
   ══════════════════════════════════════════ -->
   <div class="screen" id="screen-hotline">
     <div class="topbar">
-      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:15px">Hotline</div></div>
+      <div style="flex:1;display:flex;align-items:center;gap:10px"><div style="height:40px;display:flex;align-items:center"><div style="height:40px;width:auto;overflow:hidden"><div class="hdr-logo" role="img" aria-label="Cirrus Cc — Stakeholder Management"></div></div></div><div class="topbar-title" style="font-size:calc(15px*var(--fs,1))">Hotline</div></div>
       <button class="topbar-action" onclick="mobHotNewCall()">📞 New call</button>
     </div>
     <div class="proj-selector">
@@ -457,11 +474,11 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
         </button>
       </div>
       <div class="sheet-body">
-        <div style="font-size:13px;color:var(--text2);line-height:1.5">A dismissed voicemail never becomes an interaction. It stays in the hotline History on the desktop, with the reason.</div>
+        <div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5">A dismissed voicemail never becomes an interaction. It stays in the hotline History on the desktop, with the reason.</div>
         <div class="form-group">
           <label class="form-label">Reason</label>
           <select class="form-input form-select" id="hot-dis-reason"></select>
-          <div style="font-size:12px;color:var(--text3);margin-top:4px" id="hot-dis-hint"></div>
+          <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:4px" id="hot-dis-hint"></div>
         </div>
         <div class="form-group">
           <label class="form-label">Note (optional)</label>
@@ -501,7 +518,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
         </div>
         <!-- Caller info — shown only when no stakeholder selected -->
         <div id="caller-info-wrap" style="display:none;background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px 14px">
-          <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px">Caller info <span style="font-weight:400;font-style:italic;text-transform:none;letter-spacing:0;color:var(--text3)">(optional — creates a project-only contact)</span></div>
+          <div style="font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px">Caller info <span style="font-weight:400;font-style:italic;text-transform:none;letter-spacing:0;color:var(--text3)">(optional — creates a project-only contact)</span></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
             <div class="form-group">
               <label class="form-label">First name</label>
@@ -534,7 +551,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           </div>
           <div class="form-group" style="flex:1;min-width:0">
             <label class="form-label">Logged by</label>
-            <div style="font-size:15px;font-weight:600;color:var(--sky);padding:8px 0 8px 12px;min-height:24px;word-break:break-all" id="log-by-display">—</div>
+            <div style="font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--sky);padding:8px 0 8px 12px;min-height:24px;word-break:break-all" id="log-by-display">—</div>
             <input type="hidden" id="log-by">
           </div>
         </div>
@@ -582,7 +599,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           <div class="toggle-row" style="padding:0">
             <div>
               <div class="toggle-label">Equity / civil rights form submitted</div>
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">Title VI summary, sign-in sheet sent to coordinator</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">Title VI summary, sign-in sheet sent to coordinator</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="log-equity">
@@ -696,7 +713,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           <div class="toggle-row" style="padding:0">
             <div>
               <div class="toggle-label">Limited English Proficiency (LEP)</div>
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">Contact may need language assistance</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">Contact may need language assistance</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="add-lep">
@@ -707,7 +724,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           <div class="toggle-row" style="padding:12px 0 0">
             <div>
               <div class="toggle-label">Underserved / Environmental Justice</div>
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">EJ or historically underserved population</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">EJ or historically underserved population</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="add-underserved">
@@ -720,7 +737,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           <div class="toggle-row" style="padding:0">
             <div>
               <div class="toggle-label">Add to master stakeholder list</div>
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">Recommended for reuse across projects</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">Recommended for reuse across projects</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="add-master" checked>
@@ -732,7 +749,7 @@ textarea.form-input{resize:vertical;min-height:80px;line-height:1.5}
           <div class="toggle-row" id="add-needs-wrap" style="padding:0;margin-top:12px;display:none">
             <div>
               <div class="toggle-label">Needs review</div>
-              <div style="font-size:12px;color:var(--text3);margin-top:2px">Untick once you've confirmed who this is and their mailing address</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">Untick once you've confirmed who this is and their mailing address</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="add-needs">
@@ -1016,10 +1033,10 @@ async function mfaGate(sess, done, cancel) {
 }
 
 const _MFA_CARD = 'background:#112236;border:1px solid #1A3350;border-radius:12px;padding:30px 28px;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,.6);color:#E2E8F0;font-family:inherit;max-height:calc(100vh - 32px);overflow-y:auto';
-const _MFA_INPUT = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:10px 12px;font-size:22px;letter-spacing:8px;text-align:center;color:#E2E8F0;outline:none;font-family:monospace';
-const _MFA_BTN = 'width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:14px;font-weight:500;color:#fff;cursor:pointer;margin-top:14px';
-const _MFA_LINK = 'background:none;border:none;color:#94A3B8;font-size:12px;cursor:pointer;text-decoration:underline;padding:0;margin-top:14px;display:block;width:100%';
-const _MFA_ERR = 'display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:9px 12px;font-size:12px;color:#FCA5A5;margin-bottom:12px';
+const _MFA_INPUT = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:10px 12px;font-size:calc(22px*var(--fs,1));letter-spacing:8px;text-align:center;color:#E2E8F0;outline:none;font-family:monospace';
+const _MFA_BTN = 'width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:10px;font-size:calc(14px*var(--fs,1));font-weight:500;color:#fff;cursor:pointer;margin-top:14px';
+const _MFA_LINK = 'background:none;border:none;color:#94A3B8;font-size:calc(13px*var(--fs,1));cursor:pointer;text-decoration:underline;padding:0;margin-top:14px;display:block;width:100%';
+const _MFA_ERR = 'display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:9px 12px;font-size:calc(13px*var(--fs,1));color:#FCA5A5;margin-bottom:12px';
 
 function _mfaClose() { const o = document.getElementById('mfa-overlay'); if (o) o.remove(); }
 
@@ -1064,8 +1081,8 @@ function _mfaCodeMsg(e) {
 function mfaShowChallenge(factor, done, cancel) {
   const email = (_mfaPending && _mfaPending.user && _mfaPending.user.email) || '';
   const o = _mfaOpen(
-    '<div style="font-size:17px;font-weight:600;margin-bottom:6px">Two-step sign-in</div>'
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.5;margin-bottom:16px">Open Microsoft Authenticator and enter the 6-digit code for <b style="color:#E2E8F0">Cirrus Cc</b>' + (email ? ' (' + _mfaEsc(email) + ')' : '') + '.</div>'
+    '<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:6px">Two-step sign-in</div>'
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.5;margin-bottom:16px">Open Microsoft Authenticator and enter the 6-digit code for <b style="color:#E2E8F0">Cirrus Cc</b>' + (email ? ' (' + _mfaEsc(email) + ')' : '') + '.</div>'
     + '<div id="mfa-err" style="' + _MFA_ERR + '"></div>'
     + '<input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="' + _MFA_INPUT + '">'
     + '<button id="mfa-go" style="' + _MFA_BTN + '">Verify</button>'
@@ -1092,24 +1109,24 @@ function mfaShowChallenge(factor, done, cancel) {
 // verify answer is an aal2 session, which is stored before done(s) runs.
 async function mfaShowEnroll(token, opts, done, cancel) {
   opts = opts || {};
-  let o = _mfaOpen('<div style="font-size:13px;color:#94A3B8">Preparing set-up…</div>');
+  let o = _mfaOpen('<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8">Preparing set-up…</div>');
   let f;
   try { f = await mfaEnroll(token); }
   catch (e) {
-    o = _mfaOpen('<div style="font-size:17px;font-weight:600;margin-bottom:8px">Two-step sign-in</div>'
-      + '<div style="font-size:13px;color:#FCA5A5;line-height:1.5">Set-up could not start: ' + _mfaEsc(e.message) + '</div>'
+    o = _mfaOpen('<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:8px">Two-step sign-in</div>'
+      + '<div style="font-size:calc(14px*var(--fs,1));color:#FCA5A5;line-height:1.5">Set-up could not start: ' + _mfaEsc(e.message) + '</div>'
       + '<button id="mfa-back" style="' + _MFA_LINK + '">Close</button>');
     o.querySelector('#mfa-back').addEventListener('click', () => { _mfaClose(); cancel(); });
     return;
   }
   const key = f.secret.replace(/(.{4})/g, '$1 ').trim();
   o = _mfaOpen(
-    '<div style="font-size:17px;font-weight:600;margin-bottom:6px">Set up two-step sign-in</div>'
-    + (opts.required ? '<div style="font-size:12px;color:#FCD34D;line-height:1.5;margin-bottom:10px">Cirrus Cc now asks for a code from your phone at sign-in. This takes about a minute.</div>' : '')
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.55;margin-bottom:12px"><b style="color:#E2E8F0">1.</b> In Microsoft Authenticator tap <b style="color:#E2E8F0">+</b>, choose <b style="color:#E2E8F0">Other account</b>, and scan this code.</div>'
+    '<div style="font-size:calc(17px*var(--fs,1));font-weight:600;margin-bottom:6px">Set up two-step sign-in</div>'
+    + (opts.required ? '<div style="font-size:calc(13px*var(--fs,1));color:#FCD34D;line-height:1.5;margin-bottom:10px">Cirrus Cc now asks for a code from your phone at sign-in. This takes about a minute.</div>' : '')
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.55;margin-bottom:12px"><b style="color:#E2E8F0">1.</b> In Microsoft Authenticator tap <b style="color:#E2E8F0">+</b>, choose <b style="color:#E2E8F0">Other account</b>, and scan this code.</div>'
     + '<div style="background:#fff;border-radius:8px;padding:10px;width:180px;height:180px;margin:0 auto 10px;box-sizing:border-box"><img id="mfa-qr" alt="QR code for Microsoft Authenticator" src="' + _mfaEsc(f.qr) + '" style="width:160px;height:160px;display:block"></div>'
-    + '<div style="font-size:11px;color:#94A3B8;line-height:1.5;margin-bottom:14px;text-align:center">Setting up on this phone, or can’t scan? Choose <b style="color:#E2E8F0">Enter code manually</b> and type this key:<div id="mfa-key" style="font-family:monospace;font-size:13px;color:#E2E8F0;letter-spacing:1px;word-spacing:4px;margin-top:4px;user-select:all">' + _mfaEsc(key) + '</div></div>'
-    + '<div style="font-size:13px;color:#94A3B8;line-height:1.55;margin-bottom:10px"><b style="color:#E2E8F0">2.</b> Enter the 6-digit code it now shows for Cirrus Cc.</div>'
+    + '<div style="font-size:calc(12px*var(--fs,1));color:#94A3B8;line-height:1.5;margin-bottom:14px;text-align:center">Setting up on this phone, or can’t scan? Choose <b style="color:#E2E8F0">Enter code manually</b> and type this key:<div id="mfa-key" style="font-family:monospace;font-size:calc(14px*var(--fs,1));color:#E2E8F0;letter-spacing:1px;word-spacing:4px;margin-top:4px;user-select:all">' + _mfaEsc(key) + '</div></div>'
+    + '<div style="font-size:calc(14px*var(--fs,1));color:#94A3B8;line-height:1.55;margin-bottom:10px"><b style="color:#E2E8F0">2.</b> Enter the 6-digit code it now shows for Cirrus Cc.</div>'
     + '<div id="mfa-err" style="' + _MFA_ERR + '"></div>'
     + '<input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="' + _MFA_INPUT + '">'
     + '<button id="mfa-go" style="' + _MFA_BTN + '">Verify</button>'
@@ -1212,19 +1229,19 @@ async function pwForgot() {
 
 function showSetPasswordOverlay(tok, done) {
   const isNew = tok.type === 'invite' || tok.type === 'signup';
-  const inp = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:14px;color:#E2E8F0;outline:none;';
+  const inp = 'width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:calc(14px*var(--fs,1));color:#E2E8F0;outline:none;';
   const ov = document.createElement('div');
   ov.id = 'setpw-overlay';
   ov.style.cssText = 'position:fixed;inset:0;background:#0B1929;display:flex;align-items:center;justify-content:center;z-index:99999;font-family:inherit;';
   ov.innerHTML = '<div style="background:#112236;border:1px solid #1A3350;border-radius:12px;padding:32px 28px;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,.6);color:#E2E8F0">'
-    + '<div style="font-size:18px;font-weight:600;margin-bottom:6px">' + (isNew ? 'Welcome to Cirrus Cc' : 'Set a new password') + '</div>'
-    + '<div id="setpw-who" style="font-size:12px;color:#94A3B8;margin-bottom:16px">' + (isNew ? 'Choose a password to finish setting up your account.' : 'Choose a new password for your account.') + '</div>'
-    + '<div id="setpw-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:12px;color:#FCA5A5;margin-bottom:14px"></div>'
-    + '<label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px">New password (at least ' + PW_MIN + ' characters)</label>'
+    + '<div style="font-size:calc(18px*var(--fs,1));font-weight:600;margin-bottom:6px">' + (isNew ? 'Welcome to Cirrus Cc' : 'Set a new password') + '</div>'
+    + '<div id="setpw-who" style="font-size:calc(13px*var(--fs,1));color:#94A3B8;margin-bottom:16px">' + (isNew ? 'Choose a password to finish setting up your account.' : 'Choose a new password for your account.') + '</div>'
+    + '<div id="setpw-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:calc(13px*var(--fs,1));color:#FCA5A5;margin-bottom:14px"></div>'
+    + '<label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px">New password (at least ' + PW_MIN + ' characters)</label>'
     + '<input id="setpw-1" type="password" autocomplete="new-password" style="' + inp + 'margin-bottom:12px">'
-    + '<label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px">Type it again</label>'
+    + '<label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px">Type it again</label>'
     + '<input id="setpw-2" type="password" autocomplete="new-password" style="' + inp + 'margin-bottom:20px">'
-    + '<button id="setpw-btn" style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:11px;font-size:14px;font-weight:500;color:#fff;cursor:pointer">Save password and sign in</button>'
+    + '<button id="setpw-btn" style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:11px;font-size:calc(14px*var(--fs,1));font-weight:500;color:#fff;cursor:pointer">Save password and sign in</button>'
     + '</div>';
   document.body.appendChild(ov);
   const err = m => { const e = document.getElementById('setpw-error'); e.textContent = m; e.style.display = m ? 'block' : 'none'; };
@@ -1277,19 +1294,19 @@ function showLoginOverlay() {
   overlay.innerHTML = `
     <div style="background:#112236;border:1px solid #1A3350;border-radius:12px;padding:32px 28px;width:300px;box-shadow:0 8px 40px rgba(0,0,0,.6);">
       <div style="text-align:center;margin-bottom:20px;">
-        <div style="text-align:center;margin-bottom:8px"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cirrus Cc" viewBox="0 0 223.29 176.5" width="200" height="158.1"><g transform="translate(63.64,2) scale(0.96)"><circle cx="50" cy="50" r="37" fill="none" stroke="#FFFFFF" stroke-width="3"></circle><line x1="14" y1="50" x2="86" y2="50" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.4"></line><path d="M50 13 A37 37 0 0 1 84.5 36.5" fill="none" stroke="#1F7A9C" stroke-width="7.5" stroke-linecap="round"></path><path d="M42 4.8 A46 46 0 0 1 89.5 27 Q93 33 98.5 31" fill="none" stroke="#35A6C9" stroke-width="3.4" stroke-linecap="round"></path><polygon points="65.6,34.4 52.97,52.97 47.03,47.03" fill="#C24A42"></polygon><polygon points="38,62 52.97,52.97 47.03,47.03" fill="#FFFFFF"></polygon><circle cx="50" cy="50" r="4" fill="#FFFFFF"></circle></g><path d="M19.48 138.04V137.54Q19.48 134.95 19.73 133.19Q19.98 131.43 20.6 130.33Q21.23 129.22 22.3 128.64Q23.37 128.05 25 127.84Q26.62 127.63 28.91 127.63H34.02Q36.64 127.63 38.44 127.88Q40.23 128.13 41.33 128.86Q42.43 129.59 42.92 131Q43.42 132.42 43.42 134.76H40.98Q40.98 132.91 40.65 131.89Q40.32 130.87 39.54 130.41Q38.76 129.96 37.41 129.85Q36.07 129.74 34.02 129.74H28.91Q27.09 129.74 25.85 129.85Q24.6 129.96 23.82 130.34Q23.04 130.73 22.63 131.57Q22.22 132.41 22.06 133.85Q21.91 135.3 21.91 137.54V138.04Q21.91 140.2 22.06 141.62Q22.22 143.05 22.63 143.9Q23.04 144.75 23.82 145.17Q24.6 145.58 25.85 145.71Q27.09 145.84 28.91 145.84H34.02Q36.07 145.84 37.41 145.75Q38.76 145.66 39.54 145.23Q40.32 144.8 40.65 143.79Q40.98 142.78 40.98 140.95H43.42Q43.42 143.29 42.92 144.68Q42.43 146.08 41.33 146.78Q40.23 147.49 38.44 147.72Q36.64 147.95 34.02 147.95H28.91Q26.05 147.95 24.21 147.56Q22.37 147.17 21.33 146.13Q20.3 145.09 19.89 143.13Q19.48 141.18 19.48 138.04ZM48.04 147.54V128.04H50.48V147.54ZM55.92 128.04H68.97Q71.83 128.04 73.58 128.29Q75.32 128.55 76.22 129.17Q77.12 129.79 77.44 130.87Q77.76 131.95 77.76 133.6V134.11Q77.76 135.63 77.4 136.73Q77.03 137.83 76.01 138.51Q74.98 139.19 72.96 139.47L77.2 147.54H74.76L70.61 139.64Q70.36 139.66 70.08 139.66Q69.81 139.66 69.52 139.66H58.36V147.54H55.92ZM58.36 137.55H69.14Q71.31 137.55 72.56 137.4Q73.81 137.26 74.4 136.89Q74.99 136.52 75.16 135.85Q75.32 135.17 75.32 134.11V133.6Q75.32 132.39 75.09 131.7Q74.86 131 74.18 130.67Q73.49 130.34 72.13 130.24Q70.78 130.15 68.5 130.15H58.36ZM82.94 128.04H95.99Q98.84 128.04 100.59 128.29Q102.34 128.55 103.24 129.17Q104.14 129.79 104.46 130.87Q104.77 131.95 104.77 133.6V134.11Q104.77 135.63 104.41 136.73Q104.05 137.83 103.02 138.51Q101.99 139.19 99.97 139.47L104.21 147.54H101.78L97.63 139.64Q97.37 139.66 97.1 139.66Q96.83 139.66 96.53 139.66H85.37V147.54H82.94ZM85.37 137.55H96.15Q98.32 137.55 99.57 137.4Q100.83 137.26 101.42 136.89Q102.01 136.52 102.17 135.85Q102.34 135.17 102.34 134.11V133.6Q102.34 132.39 102.11 131.7Q101.88 131 101.19 130.67Q100.51 130.34 99.15 130.24Q97.79 130.15 95.52 130.15H85.37ZM118.62 147.95Q115.77 147.95 113.93 147.56Q112.09 147.17 111.05 146.13Q110.02 145.09 109.6 143.13Q109.19 141.18 109.19 138.04V128.04H111.63V138.04Q111.63 140.2 111.78 141.62Q111.93 143.05 112.35 143.9Q112.77 144.75 113.55 145.17Q114.33 145.58 115.58 145.71Q116.82 145.84 118.62 145.84H123.22Q125.03 145.84 126.27 145.71Q127.51 145.58 128.29 145.17Q129.07 144.75 129.49 143.9Q129.91 143.05 130.06 141.62Q130.21 140.2 130.21 138.04V128.04H132.65V138.04Q132.65 141.18 132.24 143.13Q131.83 145.09 130.79 146.13Q129.76 147.17 127.92 147.56Q126.08 147.95 123.22 147.95ZM158.09 141.9Q158.09 140.77 157.91 140.13Q157.74 139.48 157.12 139.17Q156.49 138.86 155.19 138.76Q153.88 138.67 151.61 138.63L144.55 138.53Q141.93 138.49 140.34 138.21Q138.76 137.93 137.95 137.33Q137.13 136.72 136.86 135.71Q136.59 134.69 136.59 133.17Q136.59 131.51 136.96 130.43Q137.34 129.35 138.32 128.74Q139.3 128.13 141.11 127.88Q142.91 127.63 145.77 127.63H151.2Q153.79 127.63 155.52 127.8Q157.24 127.96 158.26 128.56Q159.27 129.16 159.71 130.41Q160.15 131.67 160.15 133.87H157.71Q157.71 132.17 157.39 131.3Q157.06 130.43 156.32 130.11Q155.58 129.79 154.32 129.77Q153.07 129.74 151.2 129.74H145.89Q143.62 129.74 142.26 129.83Q140.89 129.92 140.19 130.24Q139.49 130.55 139.26 131.25Q139.02 131.95 139.02 133.17Q139.02 134.2 139.19 134.82Q139.35 135.44 139.93 135.77Q140.51 136.09 141.72 136.21Q142.92 136.33 145 136.36L152.57 136.46Q155.24 136.5 156.83 136.77Q158.42 137.04 159.22 137.65Q160.01 138.26 160.27 139.29Q160.53 140.33 160.53 141.9Q160.53 143.62 160.21 144.78Q159.88 145.94 158.96 146.64Q158.03 147.34 156.28 147.64Q154.53 147.95 151.67 147.95H145.73Q143.12 147.95 141.36 147.72Q139.6 147.49 138.55 146.8Q137.5 146.11 137.04 144.73Q136.59 143.36 136.59 141.08H139.02Q139.02 142.87 139.32 143.85Q139.61 144.82 140.34 145.25Q141.07 145.67 142.38 145.76Q143.7 145.84 145.73 145.84H151.54Q153.81 145.84 155.13 145.69Q156.45 145.55 157.09 145.13Q157.72 144.72 157.91 143.95Q158.09 143.17 158.09 141.9Z" fill="#FFFFFF"></path><rect x="171.16" y="123.71" width="33.52" height="18.92" rx="2.25" fill="none" stroke="#35A6C9" stroke-width="1.5"></rect><path d="M177.14 134.6V134.35Q177.14 133.05 177.27 132.17Q177.4 131.29 177.71 130.74Q178.02 130.19 178.55 129.9Q179.09 129.61 179.9 129.5Q180.72 129.4 181.86 129.4H184.42Q185.72 129.4 186.62 129.52Q187.52 129.64 188.07 130.01Q188.62 130.37 188.87 131.08Q189.11 131.79 189.11 132.96H187.9Q187.9 132.04 187.73 131.53Q187.57 131.02 187.17 130.79Q186.78 130.56 186.11 130.5Q185.44 130.45 184.42 130.45H181.86Q180.95 130.45 180.33 130.5Q179.71 130.56 179.32 130.75Q178.93 130.95 178.72 131.36Q178.51 131.78 178.44 132.51Q178.36 133.23 178.36 134.35V134.6Q178.36 135.68 178.44 136.39Q178.51 137.1 178.72 137.53Q178.93 137.95 179.32 138.16Q179.71 138.37 180.33 138.44Q180.95 138.5 181.86 138.5H184.42Q185.44 138.5 186.11 138.45Q186.78 138.41 187.17 138.19Q187.57 137.98 187.73 137.47Q187.9 136.97 187.9 136.06H189.11Q189.11 137.22 188.87 137.92Q188.62 138.62 188.07 138.97Q187.52 139.32 186.62 139.44Q185.72 139.55 184.42 139.55H181.86Q180.43 139.55 179.51 139.36Q178.59 139.17 178.07 138.65Q177.56 138.12 177.35 137.15Q177.14 136.17 177.14 134.6ZM194.62 139.49Q193.4 139.49 192.54 139.37Q191.68 139.24 191.16 138.86Q190.63 138.47 190.39 137.71Q190.15 136.94 190.15 135.66Q190.15 134.41 190.39 133.66Q190.63 132.91 191.16 132.53Q191.68 132.15 192.54 132.02Q193.4 131.9 194.62 131.9Q196.09 131.9 197.04 132.07Q197.99 132.23 198.45 132.75Q198.9 133.28 198.9 134.34H197.73Q197.73 133.73 197.48 133.42Q197.23 133.12 196.55 133.02Q195.88 132.91 194.62 132.91Q193.49 132.91 192.83 133.01Q192.17 133.1 191.86 133.38Q191.55 133.66 191.46 134.2Q191.37 134.75 191.37 135.66Q191.37 136.6 191.46 137.16Q191.55 137.72 191.86 138.01Q192.17 138.29 192.83 138.38Q193.49 138.47 194.62 138.47Q195.58 138.47 196.19 138.42Q196.8 138.37 197.14 138.2Q197.47 138.04 197.6 137.73Q197.73 137.43 197.73 136.91H198.9Q198.9 137.76 198.65 138.28Q198.39 138.79 197.87 139.05Q197.35 139.31 196.54 139.4Q195.73 139.49 194.62 139.49Z" fill="#35A6C9"></path><path d="M5.18 170.36Q4.83 170.36 4.41 170.34Q4 170.33 3.61 170.29Q3.21 170.26 2.89 170.23V169.69Q3.23 169.72 3.62 169.75Q4 169.78 4.37 169.79Q4.73 169.81 5 169.81Q5.5 169.81 5.82 169.77Q6.15 169.73 6.39 169.6Q6.56 169.5 6.64 169.33Q6.71 169.16 6.73 168.95Q6.75 168.73 6.75 168.48Q6.75 168.11 6.73 167.88Q6.71 167.64 6.62 167.52Q6.52 167.4 6.31 167.35Q6.1 167.29 5.72 167.25L4.03 167.07Q3.57 167.02 3.3 166.88Q3.03 166.75 2.9 166.54Q2.77 166.33 2.74 166.04Q2.7 165.75 2.7 165.38Q2.7 164.81 2.85 164.45Q3 164.09 3.29 163.91Q3.59 163.72 4.03 163.65Q4.46 163.58 5.04 163.58Q5.41 163.58 5.79 163.6Q6.17 163.62 6.5 163.65Q6.83 163.68 7.04 163.73V164.25Q6.78 164.21 6.45 164.19Q6.12 164.16 5.78 164.15Q5.43 164.13 5.14 164.13Q4.57 164.13 4.22 164.19Q3.87 164.24 3.66 164.38Q3.43 164.52 3.38 164.78Q3.32 165.04 3.32 165.38Q3.32 165.8 3.38 166.02Q3.43 166.25 3.62 166.35Q3.81 166.44 4.19 166.48L5.83 166.66Q6.2 166.69 6.49 166.75Q6.78 166.82 6.97 166.96Q7.17 167.1 7.26 167.38Q7.31 167.51 7.33 167.66Q7.36 167.82 7.37 168.01Q7.38 168.2 7.38 168.43Q7.38 168.97 7.28 169.33Q7.18 169.68 6.98 169.89Q6.79 170.1 6.52 170.2Q6.24 170.3 5.91 170.33Q5.58 170.36 5.18 170.36ZM14.42 170.28V164.22H12.27V163.66H17.19V164.22H15.04V170.28ZM20.89 170.28 23.5 163.66H24.23L26.82 170.28H26.18L25.41 168.33H22.28L21.52 170.28ZM22.48 167.78H25.21L23.87 164.35H23.82ZM32.01 170.28V163.66H32.63V166.64H34.03L36.38 163.66H37.07L34.53 166.89L37.1 170.28H36.38L34.03 167.19H32.63V170.28ZM42.29 170.28V163.66H46.5V164.21H42.9V166.66H46.05V167.21H42.9V169.73H46.5V170.28ZM51.92 170.28V163.66H52.53V166.66H56.32V163.66H56.94V170.28H56.32V167.21H52.53V170.28ZM65.27 170.36Q64.51 170.36 64.02 170.28Q63.52 170.2 63.23 170Q62.95 169.8 62.81 169.42Q62.68 169.04 62.64 168.44Q62.6 167.85 62.6 166.97Q62.6 166.1 62.64 165.5Q62.68 164.9 62.81 164.52Q62.95 164.14 63.23 163.94Q63.52 163.74 64.02 163.66Q64.51 163.58 65.27 163.58Q66.03 163.58 66.53 163.66Q67.02 163.74 67.31 163.94Q67.6 164.14 67.74 164.52Q67.87 164.9 67.91 165.5Q67.95 166.1 67.95 166.97Q67.95 167.85 67.91 168.44Q67.87 169.04 67.74 169.42Q67.6 169.8 67.31 170Q67.02 170.2 66.53 170.28Q66.03 170.36 65.27 170.36ZM65.27 169.81Q65.85 169.81 66.23 169.78Q66.6 169.75 66.82 169.62Q67.04 169.48 67.16 169.18Q67.27 168.88 67.3 168.34Q67.33 167.81 67.33 166.97Q67.33 166.13 67.3 165.6Q67.27 165.07 67.16 164.76Q67.04 164.46 66.82 164.33Q66.6 164.19 66.23 164.16Q65.85 164.13 65.27 164.13Q64.71 164.13 64.33 164.16Q63.96 164.19 63.73 164.33Q63.5 164.46 63.39 164.76Q63.28 165.07 63.25 165.6Q63.21 166.13 63.21 166.97Q63.21 167.81 63.25 168.34Q63.28 168.88 63.39 169.18Q63.5 169.48 63.73 169.62Q63.96 169.75 64.33 169.78Q64.71 169.81 65.27 169.81ZM73.62 170.28V163.66H74.23V169.72H77.44V170.28ZM82.63 170.28V163.66H84.68Q85.48 163.66 85.99 163.73Q86.5 163.81 86.8 164Q87.1 164.2 87.24 164.57Q87.38 164.94 87.42 165.52Q87.46 166.1 87.46 166.97Q87.46 167.84 87.42 168.42Q87.38 169 87.24 169.37Q87.1 169.74 86.8 169.94Q86.5 170.14 85.99 170.21Q85.48 170.28 84.68 170.28ZM83.25 169.73H84.52Q85.18 169.73 85.61 169.7Q86.05 169.67 86.3 169.55Q86.55 169.42 86.66 169.13Q86.78 168.83 86.81 168.31Q86.85 167.79 86.85 166.97Q86.85 166.15 86.81 165.63Q86.78 165.11 86.66 164.82Q86.54 164.53 86.28 164.4Q86.03 164.27 85.6 164.24Q85.17 164.21 84.52 164.21H83.25ZM93.13 170.28V163.66H97.34V164.21H93.74V166.66H96.89V167.21H93.74V169.73H97.34V170.28ZM102.76 170.28V163.66H105.76Q106.39 163.66 106.74 163.82Q107.1 163.97 107.27 164.24Q107.45 164.52 107.49 164.87Q107.54 165.22 107.54 165.61Q107.54 165.98 107.48 166.36Q107.42 166.74 107.2 167.03Q106.97 167.33 106.48 167.46L107.63 170.28H106.95L105.83 167.43L106.03 167.53Q105.96 167.55 105.86 167.56Q105.75 167.57 105.56 167.57H103.38V170.28ZM103.38 167.02H105.49Q105.99 167.02 106.28 166.92Q106.57 166.83 106.71 166.64Q106.85 166.46 106.89 166.2Q106.93 165.94 106.93 165.61Q106.93 165.28 106.89 165.02Q106.86 164.76 106.73 164.58Q106.61 164.39 106.34 164.3Q106.07 164.21 105.6 164.21H103.38ZM119.24 170.28V163.66H120.07L122.58 169.3H122.63L125.14 163.66H125.95V170.28H125.35V164.7H125.31L122.82 170.28H122.35L119.87 164.7H119.83V170.28ZM131.15 170.28 133.75 163.66H134.48L137.08 170.28H136.44L135.67 168.33H132.54L131.78 170.28ZM132.74 167.78H135.47L134.13 164.35H134.08ZM142.27 170.28V163.66H142.89L146.66 169.14H146.69V163.66H147.29V170.28H146.69L142.9 164.75H142.86V170.28ZM152.48 170.28 155.08 163.66H155.82L158.41 170.28H157.77L157 168.33H153.87L153.11 170.28ZM154.07 167.78H156.8L155.46 164.35H155.41ZM166.14 170.36Q165.45 170.36 164.96 170.28Q164.48 170.2 164.17 170Q163.86 169.8 163.69 169.42Q163.51 169.04 163.44 168.44Q163.37 167.85 163.37 166.97Q163.37 166.1 163.44 165.5Q163.51 164.9 163.69 164.52Q163.87 164.14 164.18 163.94Q164.49 163.74 164.98 163.66Q165.46 163.58 166.14 163.58Q166.47 163.58 166.84 163.61Q167.21 163.63 167.56 163.68Q167.92 163.72 168.19 163.77V164.28Q167.89 164.23 167.57 164.2Q167.26 164.17 166.97 164.15Q166.69 164.13 166.5 164.13Q165.87 164.13 165.43 164.16Q164.99 164.19 164.71 164.32Q164.43 164.45 164.27 164.75Q164.12 165.06 164.05 165.59Q163.98 166.12 163.98 166.97Q163.98 167.71 164.03 168.22Q164.07 168.73 164.2 169.05Q164.32 169.37 164.56 169.53Q164.79 169.7 165.18 169.76Q165.56 169.82 166.14 169.82Q166.36 169.82 166.63 169.8Q166.9 169.79 167.17 169.77Q167.44 169.75 167.61 169.73V167.35H165.96V166.81H168.22V170.17Q167.9 170.23 167.53 170.27Q167.16 170.31 166.79 170.33Q166.43 170.36 166.14 170.36ZM173.98 170.28V163.66H178.2V164.21H174.6V166.66H177.74V167.21H174.6V169.73H178.2V170.28ZM183.61 170.28V163.66H184.44L186.95 169.3H187L189.51 163.66H190.32V170.28H189.72V164.7H189.68L187.19 170.28H186.72L184.24 164.7H184.2V170.28ZM196.22 170.28V163.66H200.43V164.21H196.83V166.66H199.98V167.21H196.83V169.73H200.43V170.28ZM205.85 170.28V163.66H206.47L210.24 169.14H210.27V163.66H210.87V170.28H210.27L206.48 164.75H206.45V170.28ZM218.23 170.28V164.22H216.08V163.66H221V164.22H218.85V170.28Z" fill="#FFFFFF"></path></svg><div style="font-family:'Saira',sans-serif;font-style:italic;font-weight:300;font-size:13px;letter-spacing:.03em;color:#35A6C9;margin-top:12px">Consultant to client, in real time</div></div>
-        <div style="font-family:'DM Sans',sans-serif;font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#35A6C9;margin-top:2px;margin-bottom:6px">Mobile Application</div>
+        <div style="text-align:center;margin-bottom:8px"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cirrus Cc" viewBox="0 0 223.29 176.5" width="200" height="158.1"><g transform="translate(63.64,2) scale(0.96)"><circle cx="50" cy="50" r="37" fill="none" stroke="#FFFFFF" stroke-width="3"></circle><line x1="14" y1="50" x2="86" y2="50" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.4"></line><path d="M50 13 A37 37 0 0 1 84.5 36.5" fill="none" stroke="#1F7A9C" stroke-width="7.5" stroke-linecap="round"></path><path d="M42 4.8 A46 46 0 0 1 89.5 27 Q93 33 98.5 31" fill="none" stroke="#35A6C9" stroke-width="3.4" stroke-linecap="round"></path><polygon points="65.6,34.4 52.97,52.97 47.03,47.03" fill="#C24A42"></polygon><polygon points="38,62 52.97,52.97 47.03,47.03" fill="#FFFFFF"></polygon><circle cx="50" cy="50" r="4" fill="#FFFFFF"></circle></g><path d="M19.48 138.04V137.54Q19.48 134.95 19.73 133.19Q19.98 131.43 20.6 130.33Q21.23 129.22 22.3 128.64Q23.37 128.05 25 127.84Q26.62 127.63 28.91 127.63H34.02Q36.64 127.63 38.44 127.88Q40.23 128.13 41.33 128.86Q42.43 129.59 42.92 131Q43.42 132.42 43.42 134.76H40.98Q40.98 132.91 40.65 131.89Q40.32 130.87 39.54 130.41Q38.76 129.96 37.41 129.85Q36.07 129.74 34.02 129.74H28.91Q27.09 129.74 25.85 129.85Q24.6 129.96 23.82 130.34Q23.04 130.73 22.63 131.57Q22.22 132.41 22.06 133.85Q21.91 135.3 21.91 137.54V138.04Q21.91 140.2 22.06 141.62Q22.22 143.05 22.63 143.9Q23.04 144.75 23.82 145.17Q24.6 145.58 25.85 145.71Q27.09 145.84 28.91 145.84H34.02Q36.07 145.84 37.41 145.75Q38.76 145.66 39.54 145.23Q40.32 144.8 40.65 143.79Q40.98 142.78 40.98 140.95H43.42Q43.42 143.29 42.92 144.68Q42.43 146.08 41.33 146.78Q40.23 147.49 38.44 147.72Q36.64 147.95 34.02 147.95H28.91Q26.05 147.95 24.21 147.56Q22.37 147.17 21.33 146.13Q20.3 145.09 19.89 143.13Q19.48 141.18 19.48 138.04ZM48.04 147.54V128.04H50.48V147.54ZM55.92 128.04H68.97Q71.83 128.04 73.58 128.29Q75.32 128.55 76.22 129.17Q77.12 129.79 77.44 130.87Q77.76 131.95 77.76 133.6V134.11Q77.76 135.63 77.4 136.73Q77.03 137.83 76.01 138.51Q74.98 139.19 72.96 139.47L77.2 147.54H74.76L70.61 139.64Q70.36 139.66 70.08 139.66Q69.81 139.66 69.52 139.66H58.36V147.54H55.92ZM58.36 137.55H69.14Q71.31 137.55 72.56 137.4Q73.81 137.26 74.4 136.89Q74.99 136.52 75.16 135.85Q75.32 135.17 75.32 134.11V133.6Q75.32 132.39 75.09 131.7Q74.86 131 74.18 130.67Q73.49 130.34 72.13 130.24Q70.78 130.15 68.5 130.15H58.36ZM82.94 128.04H95.99Q98.84 128.04 100.59 128.29Q102.34 128.55 103.24 129.17Q104.14 129.79 104.46 130.87Q104.77 131.95 104.77 133.6V134.11Q104.77 135.63 104.41 136.73Q104.05 137.83 103.02 138.51Q101.99 139.19 99.97 139.47L104.21 147.54H101.78L97.63 139.64Q97.37 139.66 97.1 139.66Q96.83 139.66 96.53 139.66H85.37V147.54H82.94ZM85.37 137.55H96.15Q98.32 137.55 99.57 137.4Q100.83 137.26 101.42 136.89Q102.01 136.52 102.17 135.85Q102.34 135.17 102.34 134.11V133.6Q102.34 132.39 102.11 131.7Q101.88 131 101.19 130.67Q100.51 130.34 99.15 130.24Q97.79 130.15 95.52 130.15H85.37ZM118.62 147.95Q115.77 147.95 113.93 147.56Q112.09 147.17 111.05 146.13Q110.02 145.09 109.6 143.13Q109.19 141.18 109.19 138.04V128.04H111.63V138.04Q111.63 140.2 111.78 141.62Q111.93 143.05 112.35 143.9Q112.77 144.75 113.55 145.17Q114.33 145.58 115.58 145.71Q116.82 145.84 118.62 145.84H123.22Q125.03 145.84 126.27 145.71Q127.51 145.58 128.29 145.17Q129.07 144.75 129.49 143.9Q129.91 143.05 130.06 141.62Q130.21 140.2 130.21 138.04V128.04H132.65V138.04Q132.65 141.18 132.24 143.13Q131.83 145.09 130.79 146.13Q129.76 147.17 127.92 147.56Q126.08 147.95 123.22 147.95ZM158.09 141.9Q158.09 140.77 157.91 140.13Q157.74 139.48 157.12 139.17Q156.49 138.86 155.19 138.76Q153.88 138.67 151.61 138.63L144.55 138.53Q141.93 138.49 140.34 138.21Q138.76 137.93 137.95 137.33Q137.13 136.72 136.86 135.71Q136.59 134.69 136.59 133.17Q136.59 131.51 136.96 130.43Q137.34 129.35 138.32 128.74Q139.3 128.13 141.11 127.88Q142.91 127.63 145.77 127.63H151.2Q153.79 127.63 155.52 127.8Q157.24 127.96 158.26 128.56Q159.27 129.16 159.71 130.41Q160.15 131.67 160.15 133.87H157.71Q157.71 132.17 157.39 131.3Q157.06 130.43 156.32 130.11Q155.58 129.79 154.32 129.77Q153.07 129.74 151.2 129.74H145.89Q143.62 129.74 142.26 129.83Q140.89 129.92 140.19 130.24Q139.49 130.55 139.26 131.25Q139.02 131.95 139.02 133.17Q139.02 134.2 139.19 134.82Q139.35 135.44 139.93 135.77Q140.51 136.09 141.72 136.21Q142.92 136.33 145 136.36L152.57 136.46Q155.24 136.5 156.83 136.77Q158.42 137.04 159.22 137.65Q160.01 138.26 160.27 139.29Q160.53 140.33 160.53 141.9Q160.53 143.62 160.21 144.78Q159.88 145.94 158.96 146.64Q158.03 147.34 156.28 147.64Q154.53 147.95 151.67 147.95H145.73Q143.12 147.95 141.36 147.72Q139.6 147.49 138.55 146.8Q137.5 146.11 137.04 144.73Q136.59 143.36 136.59 141.08H139.02Q139.02 142.87 139.32 143.85Q139.61 144.82 140.34 145.25Q141.07 145.67 142.38 145.76Q143.7 145.84 145.73 145.84H151.54Q153.81 145.84 155.13 145.69Q156.45 145.55 157.09 145.13Q157.72 144.72 157.91 143.95Q158.09 143.17 158.09 141.9Z" fill="#FFFFFF"></path><rect x="171.16" y="123.71" width="33.52" height="18.92" rx="2.25" fill="none" stroke="#35A6C9" stroke-width="1.5"></rect><path d="M177.14 134.6V134.35Q177.14 133.05 177.27 132.17Q177.4 131.29 177.71 130.74Q178.02 130.19 178.55 129.9Q179.09 129.61 179.9 129.5Q180.72 129.4 181.86 129.4H184.42Q185.72 129.4 186.62 129.52Q187.52 129.64 188.07 130.01Q188.62 130.37 188.87 131.08Q189.11 131.79 189.11 132.96H187.9Q187.9 132.04 187.73 131.53Q187.57 131.02 187.17 130.79Q186.78 130.56 186.11 130.5Q185.44 130.45 184.42 130.45H181.86Q180.95 130.45 180.33 130.5Q179.71 130.56 179.32 130.75Q178.93 130.95 178.72 131.36Q178.51 131.78 178.44 132.51Q178.36 133.23 178.36 134.35V134.6Q178.36 135.68 178.44 136.39Q178.51 137.1 178.72 137.53Q178.93 137.95 179.32 138.16Q179.71 138.37 180.33 138.44Q180.95 138.5 181.86 138.5H184.42Q185.44 138.5 186.11 138.45Q186.78 138.41 187.17 138.19Q187.57 137.98 187.73 137.47Q187.9 136.97 187.9 136.06H189.11Q189.11 137.22 188.87 137.92Q188.62 138.62 188.07 138.97Q187.52 139.32 186.62 139.44Q185.72 139.55 184.42 139.55H181.86Q180.43 139.55 179.51 139.36Q178.59 139.17 178.07 138.65Q177.56 138.12 177.35 137.15Q177.14 136.17 177.14 134.6ZM194.62 139.49Q193.4 139.49 192.54 139.37Q191.68 139.24 191.16 138.86Q190.63 138.47 190.39 137.71Q190.15 136.94 190.15 135.66Q190.15 134.41 190.39 133.66Q190.63 132.91 191.16 132.53Q191.68 132.15 192.54 132.02Q193.4 131.9 194.62 131.9Q196.09 131.9 197.04 132.07Q197.99 132.23 198.45 132.75Q198.9 133.28 198.9 134.34H197.73Q197.73 133.73 197.48 133.42Q197.23 133.12 196.55 133.02Q195.88 132.91 194.62 132.91Q193.49 132.91 192.83 133.01Q192.17 133.1 191.86 133.38Q191.55 133.66 191.46 134.2Q191.37 134.75 191.37 135.66Q191.37 136.6 191.46 137.16Q191.55 137.72 191.86 138.01Q192.17 138.29 192.83 138.38Q193.49 138.47 194.62 138.47Q195.58 138.47 196.19 138.42Q196.8 138.37 197.14 138.2Q197.47 138.04 197.6 137.73Q197.73 137.43 197.73 136.91H198.9Q198.9 137.76 198.65 138.28Q198.39 138.79 197.87 139.05Q197.35 139.31 196.54 139.4Q195.73 139.49 194.62 139.49Z" fill="#35A6C9"></path><path d="M5.18 170.36Q4.83 170.36 4.41 170.34Q4 170.33 3.61 170.29Q3.21 170.26 2.89 170.23V169.69Q3.23 169.72 3.62 169.75Q4 169.78 4.37 169.79Q4.73 169.81 5 169.81Q5.5 169.81 5.82 169.77Q6.15 169.73 6.39 169.6Q6.56 169.5 6.64 169.33Q6.71 169.16 6.73 168.95Q6.75 168.73 6.75 168.48Q6.75 168.11 6.73 167.88Q6.71 167.64 6.62 167.52Q6.52 167.4 6.31 167.35Q6.1 167.29 5.72 167.25L4.03 167.07Q3.57 167.02 3.3 166.88Q3.03 166.75 2.9 166.54Q2.77 166.33 2.74 166.04Q2.7 165.75 2.7 165.38Q2.7 164.81 2.85 164.45Q3 164.09 3.29 163.91Q3.59 163.72 4.03 163.65Q4.46 163.58 5.04 163.58Q5.41 163.58 5.79 163.6Q6.17 163.62 6.5 163.65Q6.83 163.68 7.04 163.73V164.25Q6.78 164.21 6.45 164.19Q6.12 164.16 5.78 164.15Q5.43 164.13 5.14 164.13Q4.57 164.13 4.22 164.19Q3.87 164.24 3.66 164.38Q3.43 164.52 3.38 164.78Q3.32 165.04 3.32 165.38Q3.32 165.8 3.38 166.02Q3.43 166.25 3.62 166.35Q3.81 166.44 4.19 166.48L5.83 166.66Q6.2 166.69 6.49 166.75Q6.78 166.82 6.97 166.96Q7.17 167.1 7.26 167.38Q7.31 167.51 7.33 167.66Q7.36 167.82 7.37 168.01Q7.38 168.2 7.38 168.43Q7.38 168.97 7.28 169.33Q7.18 169.68 6.98 169.89Q6.79 170.1 6.52 170.2Q6.24 170.3 5.91 170.33Q5.58 170.36 5.18 170.36ZM14.42 170.28V164.22H12.27V163.66H17.19V164.22H15.04V170.28ZM20.89 170.28 23.5 163.66H24.23L26.82 170.28H26.18L25.41 168.33H22.28L21.52 170.28ZM22.48 167.78H25.21L23.87 164.35H23.82ZM32.01 170.28V163.66H32.63V166.64H34.03L36.38 163.66H37.07L34.53 166.89L37.1 170.28H36.38L34.03 167.19H32.63V170.28ZM42.29 170.28V163.66H46.5V164.21H42.9V166.66H46.05V167.21H42.9V169.73H46.5V170.28ZM51.92 170.28V163.66H52.53V166.66H56.32V163.66H56.94V170.28H56.32V167.21H52.53V170.28ZM65.27 170.36Q64.51 170.36 64.02 170.28Q63.52 170.2 63.23 170Q62.95 169.8 62.81 169.42Q62.68 169.04 62.64 168.44Q62.6 167.85 62.6 166.97Q62.6 166.1 62.64 165.5Q62.68 164.9 62.81 164.52Q62.95 164.14 63.23 163.94Q63.52 163.74 64.02 163.66Q64.51 163.58 65.27 163.58Q66.03 163.58 66.53 163.66Q67.02 163.74 67.31 163.94Q67.6 164.14 67.74 164.52Q67.87 164.9 67.91 165.5Q67.95 166.1 67.95 166.97Q67.95 167.85 67.91 168.44Q67.87 169.04 67.74 169.42Q67.6 169.8 67.31 170Q67.02 170.2 66.53 170.28Q66.03 170.36 65.27 170.36ZM65.27 169.81Q65.85 169.81 66.23 169.78Q66.6 169.75 66.82 169.62Q67.04 169.48 67.16 169.18Q67.27 168.88 67.3 168.34Q67.33 167.81 67.33 166.97Q67.33 166.13 67.3 165.6Q67.27 165.07 67.16 164.76Q67.04 164.46 66.82 164.33Q66.6 164.19 66.23 164.16Q65.85 164.13 65.27 164.13Q64.71 164.13 64.33 164.16Q63.96 164.19 63.73 164.33Q63.5 164.46 63.39 164.76Q63.28 165.07 63.25 165.6Q63.21 166.13 63.21 166.97Q63.21 167.81 63.25 168.34Q63.28 168.88 63.39 169.18Q63.5 169.48 63.73 169.62Q63.96 169.75 64.33 169.78Q64.71 169.81 65.27 169.81ZM73.62 170.28V163.66H74.23V169.72H77.44V170.28ZM82.63 170.28V163.66H84.68Q85.48 163.66 85.99 163.73Q86.5 163.81 86.8 164Q87.1 164.2 87.24 164.57Q87.38 164.94 87.42 165.52Q87.46 166.1 87.46 166.97Q87.46 167.84 87.42 168.42Q87.38 169 87.24 169.37Q87.1 169.74 86.8 169.94Q86.5 170.14 85.99 170.21Q85.48 170.28 84.68 170.28ZM83.25 169.73H84.52Q85.18 169.73 85.61 169.7Q86.05 169.67 86.3 169.55Q86.55 169.42 86.66 169.13Q86.78 168.83 86.81 168.31Q86.85 167.79 86.85 166.97Q86.85 166.15 86.81 165.63Q86.78 165.11 86.66 164.82Q86.54 164.53 86.28 164.4Q86.03 164.27 85.6 164.24Q85.17 164.21 84.52 164.21H83.25ZM93.13 170.28V163.66H97.34V164.21H93.74V166.66H96.89V167.21H93.74V169.73H97.34V170.28ZM102.76 170.28V163.66H105.76Q106.39 163.66 106.74 163.82Q107.1 163.97 107.27 164.24Q107.45 164.52 107.49 164.87Q107.54 165.22 107.54 165.61Q107.54 165.98 107.48 166.36Q107.42 166.74 107.2 167.03Q106.97 167.33 106.48 167.46L107.63 170.28H106.95L105.83 167.43L106.03 167.53Q105.96 167.55 105.86 167.56Q105.75 167.57 105.56 167.57H103.38V170.28ZM103.38 167.02H105.49Q105.99 167.02 106.28 166.92Q106.57 166.83 106.71 166.64Q106.85 166.46 106.89 166.2Q106.93 165.94 106.93 165.61Q106.93 165.28 106.89 165.02Q106.86 164.76 106.73 164.58Q106.61 164.39 106.34 164.3Q106.07 164.21 105.6 164.21H103.38ZM119.24 170.28V163.66H120.07L122.58 169.3H122.63L125.14 163.66H125.95V170.28H125.35V164.7H125.31L122.82 170.28H122.35L119.87 164.7H119.83V170.28ZM131.15 170.28 133.75 163.66H134.48L137.08 170.28H136.44L135.67 168.33H132.54L131.78 170.28ZM132.74 167.78H135.47L134.13 164.35H134.08ZM142.27 170.28V163.66H142.89L146.66 169.14H146.69V163.66H147.29V170.28H146.69L142.9 164.75H142.86V170.28ZM152.48 170.28 155.08 163.66H155.82L158.41 170.28H157.77L157 168.33H153.87L153.11 170.28ZM154.07 167.78H156.8L155.46 164.35H155.41ZM166.14 170.36Q165.45 170.36 164.96 170.28Q164.48 170.2 164.17 170Q163.86 169.8 163.69 169.42Q163.51 169.04 163.44 168.44Q163.37 167.85 163.37 166.97Q163.37 166.1 163.44 165.5Q163.51 164.9 163.69 164.52Q163.87 164.14 164.18 163.94Q164.49 163.74 164.98 163.66Q165.46 163.58 166.14 163.58Q166.47 163.58 166.84 163.61Q167.21 163.63 167.56 163.68Q167.92 163.72 168.19 163.77V164.28Q167.89 164.23 167.57 164.2Q167.26 164.17 166.97 164.15Q166.69 164.13 166.5 164.13Q165.87 164.13 165.43 164.16Q164.99 164.19 164.71 164.32Q164.43 164.45 164.27 164.75Q164.12 165.06 164.05 165.59Q163.98 166.12 163.98 166.97Q163.98 167.71 164.03 168.22Q164.07 168.73 164.2 169.05Q164.32 169.37 164.56 169.53Q164.79 169.7 165.18 169.76Q165.56 169.82 166.14 169.82Q166.36 169.82 166.63 169.8Q166.9 169.79 167.17 169.77Q167.44 169.75 167.61 169.73V167.35H165.96V166.81H168.22V170.17Q167.9 170.23 167.53 170.27Q167.16 170.31 166.79 170.33Q166.43 170.36 166.14 170.36ZM173.98 170.28V163.66H178.2V164.21H174.6V166.66H177.74V167.21H174.6V169.73H178.2V170.28ZM183.61 170.28V163.66H184.44L186.95 169.3H187L189.51 163.66H190.32V170.28H189.72V164.7H189.68L187.19 170.28H186.72L184.24 164.7H184.2V170.28ZM196.22 170.28V163.66H200.43V164.21H196.83V166.66H199.98V167.21H196.83V169.73H200.43V170.28ZM205.85 170.28V163.66H206.47L210.24 169.14H210.27V163.66H210.87V170.28H210.27L206.48 164.75H206.45V170.28ZM218.23 170.28V164.22H216.08V163.66H221V164.22H218.85V170.28Z" fill="#FFFFFF"></path></svg><div style="font-family:'Saira',sans-serif;font-style:italic;font-weight:300;font-size:calc(14px*var(--fs,1));letter-spacing:.03em;color:#35A6C9;margin-top:12px">Consultant to client, in real time</div></div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:calc(12px*var(--fs,1));font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#35A6C9;margin-top:2px;margin-bottom:6px">Mobile Application</div>
       </div>
-      <div id="login-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:12px;color:#FCA5A5;margin-bottom:14px;"></div>
-      <label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px;">Email</label>
+      <div id="login-error" style="display:none;background:#2D1B1B;border:1px solid #7F1D1D;border-radius:6px;padding:10px 12px;font-size:calc(13px*var(--fs,1));color:#FCA5A5;margin-bottom:14px;"></div>
+      <label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px;">Email</label>
       <input id="login-email" type="email" autocomplete="username" placeholder="your@email.com"
-        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:14px;color:#E2E8F0;margin-bottom:12px;outline:none;" />
-      <label style="font-size:11px;color:#94A3B8;display:block;margin-bottom:4px;">Password</label>
+        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:calc(14px*var(--fs,1));color:#E2E8F0;margin-bottom:12px;outline:none;" />
+      <label style="font-size:calc(12px*var(--fs,1));color:#94A3B8;display:block;margin-bottom:4px;">Password</label>
       <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••"
-        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:14px;color:#E2E8F0;margin-bottom:20px;outline:none;" />
-      <div style="text-align:right;margin:-10px 0 16px"><a id="login-forgot" href="javascript:void(0)" onclick="pwForgot()" style="font-size:12px;color:#7DB8DA;text-decoration:none">Forgot password?</a></div>
+        style="width:100%;box-sizing:border-box;background:#0B1929;border:1px solid #1A3350;border-radius:6px;padding:9px 12px;font-size:calc(14px*var(--fs,1));color:#E2E8F0;margin-bottom:20px;outline:none;" />
+      <div style="text-align:right;margin:-10px 0 16px"><a id="login-forgot" href="javascript:void(0)" onclick="pwForgot()" style="font-size:calc(13px*var(--fs,1));color:#7DB8DA;text-decoration:none">Forgot password?</a></div>
       <button id="login-btn" onclick="doLogin()"
-        style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:11px;font-size:15px;font-weight:500;color:#fff;cursor:pointer;">Sign In</button>
+        style="width:100%;background:#1D4ED8;border:none;border-radius:6px;padding:11px;font-size:calc(15px*var(--fs,1));font-weight:500;color:#fff;cursor:pointer;">Sign In</button>
     </div>`;
   document.body.appendChild(overlay);
   document.getElementById('login-email').focus();
@@ -1655,7 +1672,7 @@ const DB = {
 
 // ── HELPERS ────────────────────────────────────────────────────────────
 function acol(s){
-  const h=['#E53E3E','#DD6B20','#D69E2E','#38A169','#319795','#3182CE','#553C9A','#B83280'];
+  const h=['#B02A2A','#A84616','#8A6100','#1B6E48','#1A6B66','#2B6CB0','#553C9A','#97266D'];
   let n=0;for(let i=0;i<s.length;i++)n=(n<<5)-n+s.charCodeAt(i);
   return h[Math.abs(n)%h.length];
 }
@@ -1780,8 +1797,8 @@ function updateIssBadges(){
 }
 
 // ── ISSUES (read-only) ──────────────────────────────────────────────
-const ISS_STATUS_COLORS={'Open':'var(--red)','In Progress':'var(--amber)','Resolved':'var(--green)','Monitoring':'var(--sky)'};
-const ISS_PRI_COLORS={'High':'var(--red)','Medium':'var(--amber)','Low':'var(--green)'};
+const ISS_STATUS_COLORS={'Open':'var(--red)','In Progress':'var(--amber-tx)','Resolved':'var(--green)','Monitoring':'var(--sky)'};
+const ISS_PRI_COLORS={'High':'var(--red)','Medium':'var(--amber-tx)','Low':'var(--green)'};
 
 function populateIssProjFilter(){
   const sel=document.getElementById('iss-proj-filter');
@@ -1823,13 +1840,13 @@ function renderIssuesList(){
     const priColor=ISS_PRI_COLORS[iss.priority]||'var(--text3)';
     return`<div class="list-item" onclick="openIssueDetail('${iss.id}')">
       <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:600;color:var(--text1);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${iss.title||'Untitled'}</div>
+        <div style="font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--text1);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${iss.title||'Untitled'}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:3px">
-          <span style="font-size:11px;font-weight:600;color:${stColor};background:${stColor}18;border-radius:10px;padding:1px 8px">${iss.status||'Open'}</span>
-          ${iss.priority?`<span style="font-size:11px;font-weight:600;color:${priColor};background:${priColor}18;border-radius:10px;padding:1px 8px">${iss.priority}</span>`:''}
-          ${iss.category?`<span style="font-size:11px;color:var(--text3)">${iss.category}</span>`:''}
+          <span style="font-size:calc(12px*var(--fs,1));font-weight:600;color:${stColor};background:${stColor}18;border-radius:10px;padding:1px 8px">${iss.status||'Open'}</span>
+          ${iss.priority?`<span style="font-size:calc(12px*var(--fs,1));font-weight:600;color:${priColor};background:${priColor}18;border-radius:10px;padding:1px 8px">${iss.priority}</span>`:''}
+          ${iss.category?`<span style="font-size:calc(12px*var(--fs,1));color:var(--text3)">${iss.category}</span>`:''}
         </div>
-        <div style="font-size:12px;color:var(--text3)">${p?p.pid+' — '+p.name:'—'}${linkCt>0?' · '+linkCt+' interaction'+(linkCt!==1?'s':''):''}</div>
+        <div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">${p?p.pid+' — '+p.name:'—'}${linkCt>0?' · '+linkCt+' interaction'+(linkCt!==1?'s':''):''}</div>
       </div>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
     </div>`;
@@ -1853,21 +1870,21 @@ function openIssueDetail(id){
   document.getElementById('iss-detail-body').innerHTML=`
     <div style="margin-bottom:16px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <span style="font-size:12px;font-weight:700;color:${stColor};background:${stColor}18;border-radius:12px;padding:3px 12px">${iss.status||'Open'}</span>
-        ${iss.priority?`<span style="font-size:12px;font-weight:700;color:${priColor};background:${priColor}18;border-radius:12px;padding:3px 12px">${iss.priority} Priority</span>`:''}
+        <span style="font-size:calc(13px*var(--fs,1));font-weight:700;color:${stColor};background:${stColor}18;border-radius:12px;padding:3px 12px">${iss.status||'Open'}</span>
+        ${iss.priority?`<span style="font-size:calc(13px*var(--fs,1));font-weight:700;color:${priColor};background:${priColor}18;border-radius:12px;padding:3px 12px">${iss.priority} Priority</span>`:''}
       </div>
-      <div style="font-size:13px;color:var(--text3);margin-bottom:4px">${p?p.pid+' — '+p.name:'No project'}</div>
-      ${iss.category?`<div style="font-size:13px;color:var(--text3)">Category: ${iss.category}</div>`:''}
+      <div style="font-size:calc(14px*var(--fs,1));color:var(--text3);margin-bottom:4px">${p?p.pid+' — '+p.name:'No project'}</div>
+      ${iss.category?`<div style="font-size:calc(14px*var(--fs,1));color:var(--text3)">Category: ${iss.category}</div>`:''}
     </div>
-    ${iss.description?`<div class="section-hdr">Description</div><div style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.description)}</div>`:''}
+    ${iss.description?`<div class="section-hdr">Description</div><div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.description)}</div>`:''}
     ${iss.raisedBy||iss.dateRaised||iss.assignedTo?`<div class="section-hdr">Details</div>
     <div style="margin-bottom:16px">
-      ${iss.assignedTo?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:90px">Assigned to</div><div style="font-size:14px">${escHtml(iss.assignedTo)}</div></div>`:''}
-      ${iss.raisedBy?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:90px">Raised by</div><div style="font-size:14px">${escHtml(iss.raisedBy)}</div></div>`:''}
-      ${iss.dateRaised?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:90px">Date raised</div><div style="font-size:14px">${fmt(iss.dateRaised)}</div></div>`:''}
+      ${iss.assignedTo?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:90px">Assigned to</div><div style="font-size:calc(14px*var(--fs,1))">${escHtml(iss.assignedTo)}</div></div>`:''}
+      ${iss.raisedBy?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:90px">Raised by</div><div style="font-size:calc(14px*var(--fs,1))">${escHtml(iss.raisedBy)}</div></div>`:''}
+      ${iss.dateRaised?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:90px">Date raised</div><div style="font-size:calc(14px*var(--fs,1))">${fmt(iss.dateRaised)}</div></div>`:''}
     </div>`:''}
-    ${iss.resolutionSummary?`<div class="section-hdr">Resolution</div><div style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.resolutionSummary)}</div>`:''}
-    ${iss.notes?`<div class="section-hdr">Notes</div><div style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.notes)}</div>`:''}
+    ${iss.resolutionSummary?`<div class="section-hdr">Resolution</div><div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.resolutionSummary)}</div>`:''}
+    ${iss.notes?`<div class="section-hdr">Notes</div><div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5;margin-bottom:16px;white-space:pre-wrap">${escHtml(iss.notes)}</div>`:''}
     <div class="section-hdr">Linked interactions (${linkedInts.length})</div>
     <div style="margin-bottom:20px">
       ${linkedInts.length===0?'<div class="empty" style="padding:20px"><div class="empty-title">No linked interactions</div></div>':
@@ -1875,9 +1892,9 @@ function openIssueDetail(id){
           const s=stakes.find(x=>String(x.id)===String(i.stakeholderId));
           return`<div class="list-item" onclick="editInteraction('${i.id}')" style="cursor:pointer">
             <div style="flex:1">
-              <div style="font-size:12px;color:var(--text3)">${i.date?fmt(i.date):''} · ${i.channel||''}</div>
-              <div style="font-size:14px;margin-top:2px">${escHtml(i.summary||'—')}</div>
-              <div style="font-size:13px;color:var(--sky);margin-top:2px">${s?((s.firstName||'')+' '+(s.lastName||'')).trim():(i.anonLabel||'Anonymous')}</div>
+              <div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">${i.date?fmt(i.date):''} · ${i.channel||''}</div>
+              <div style="font-size:calc(14px*var(--fs,1));margin-top:2px">${escHtml(i.summary||'—')}</div>
+              <div style="font-size:calc(14px*var(--fs,1));color:var(--sky);margin-top:2px">${s?((s.firstName||'')+' '+(s.lastName||'')).trim():(i.anonLabel||'Anonymous')}</div>
             </div>
           </div>`;
         }).join('')
@@ -1939,12 +1956,12 @@ function refreshHome(){
       return`<div class="list-item" onclick="editInteraction('${i.id}')" style="cursor:pointer">
         <div style="flex:1">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-            <span style="font-size:14px;font-weight:600;font-family:var(--mono);color:var(--text)">${fmt(i.date)}</span>
-            <span class="badge b-gray" style="font-size:12px">${i.channel}</span>
-            <span class="badge b-sky" style="font-size:12px">${i.subject||'General'}</span>
+            <span style="font-size:calc(14px*var(--fs,1));font-weight:600;font-family:var(--mono);color:var(--text)">${fmt(i.date)}</span>
+            <span class="badge b-gray" style="font-size:calc(13px*var(--fs,1))">${i.channel}</span>
+            <span class="badge b-sky" style="font-size:calc(13px*var(--fs,1))">${i.subject||'General'}</span>
           </div>
-          <div style="font-size:14px;color:var(--text);line-height:1.4">${i.summary}</div>
-          <div style="font-size:14px;font-weight:600;color:var(--sky);margin-top:3px">${s?_stakeLinkHTML(s):(i.anonLabel||'Anonymous')}${projLabel?' · '+projLabel:''}${i.loggedBy?' · '+i.loggedBy:''}</div>
+          <div style="font-size:calc(14px*var(--fs,1));color:var(--text);line-height:1.4">${i.summary}</div>
+          <div style="font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--sky);margin-top:3px">${s?_stakeLinkHTML(s):(i.anonLabel||'Anonymous')}${projLabel?' · '+projLabel:''}${i.loggedBy?' · '+i.loggedBy:''}</div>
         </div>
       </div>`;
     }).join('');
@@ -2065,11 +2082,11 @@ function renderContacts(){
       <div class="item-avatar" style="background:${col}18;color:${col}">${ini(s.firstName,s.lastName)}</div>
       <div class="item-body">
         <div class="item-name">${dispName(s)}</div>
-        ${pF&&_streetPart(s.address)?`<div class="item-addr" style="font-size:15px;font-weight:600;color:var(--text);margin-top:1px">${escHtml(_streetPart(s.address))}</div>`:''}
+        ${pF&&_streetPart(s.address)?`<div class="item-addr" style="font-size:calc(15px*var(--fs,1));font-weight:600;color:var(--text);margin-top:1px">${escHtml(_streetPart(s.address))}</div>`:''}
         <div class="item-sub">${s.needsReview?'<span class="badge b-review">Needs review</span>'+(pF?'':' '+escHtml(s.address||'')):(s.org||s.title||(pF&&s.address?'':'—'))}</div>
       </div>
       <div class="item-right">
-        <span style="font-size:11px;color:var(--text3)">${intCount} log${intCount!==1?'s':''}</span>
+        <span style="font-size:calc(12px*var(--fs,1));color:var(--text3)">${intCount} log${intCount!==1?'s':''}</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
       </div>
     </div>`;
@@ -2099,7 +2116,7 @@ function showContactDetail(id){
   document.getElementById('detail-body').innerHTML=`
     <div class="detail-hero">
       <div class="detail-avatar" style="background:${col}30;color:${col}">${ini(s.firstName,s.lastName)}</div>
-      <div class="detail-name">${dispName(s)}${isOrgContact(s)?'<span style="font-size:12px;font-weight:400;opacity:.7;margin-left:8px">Org contact</span>':''}</div>
+      <div class="detail-name">${dispName(s)}${isOrgContact(s)?'<span style="font-size:calc(13px*var(--fs,1));font-weight:400;opacity:.7;margin-left:8px">Org contact</span>':''}</div>
       ${s.org?`<div class="detail-org">${s.org}${s.title?' · '+s.title:''}</div>`:''}
       <div class="detail-pills">
         ${s.needsReview?'<span class="badge b-review">Needs review</span>':''}
@@ -2135,10 +2152,10 @@ function showContactDetail(id){
     <!-- Info -->
     <div class="section-hdr">Contact info</div>
     <div class="card" style="border-radius:0;border-left:none;border-right:none">
-      ${s.phone?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:70px">Phone</div><div style="font-size:14px">${s.phone}</div></div>`:''}
-      ${s.email?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:70px">Email</div><div style="font-size:14px;word-break:break-all">${s.email}</div></div>`:''}
-      ${s.address?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:70px">Address</div><div style="font-size:14px">${s.address}</div></div>`:''}
-      ${s.parcelId?`<div class="list-item" style="cursor:default"><div style="font-size:12px;color:var(--text3);width:70px">Parcel ref</div><div style="font-size:14px">${s.parcelId}</div></div>`:''}
+      ${s.phone?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:70px">Phone</div><div style="font-size:calc(14px*var(--fs,1))">${s.phone}</div></div>`:''}
+      ${s.email?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:70px">Email</div><div style="font-size:calc(14px*var(--fs,1));word-break:break-all">${s.email}</div></div>`:''}
+      ${s.address?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:70px">Address</div><div style="font-size:calc(14px*var(--fs,1))">${s.address}</div></div>`:''}
+      ${s.parcelId?`<div class="list-item" style="cursor:default"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:70px">Parcel ref</div><div style="font-size:calc(14px*var(--fs,1))">${s.parcelId}</div></div>`:''}
       ${(function(){
         const links=(DB.get('parcel_owners')||[]).filter(l=>String(l.stakeholderId)===String(s.id));
         if(!links.length) return '';
@@ -2147,14 +2164,14 @@ function showContactDetail(id){
           const p=parcels.find(x=>String(x.id)===String(l.parcelId));
           if(!p) return '';
           const where=p.situsAddress||((p.latitude&&p.longitude)?p.latitude+', '+p.longitude:'');
-          return '<div style="font-size:14px">'+(p.parcelNumber||'?')
-            +(l.ownershipRole&&l.ownershipRole!=='Owner'?' <span style="color:var(--text3);font-size:12px">('+l.ownershipRole+')</span>':'')
-            +(where?'<div style="font-size:12px;color:var(--text3)">'+where+'</div>':'')
-            +(p.status?'<div style="font-size:12px;color:var(--text3)">'+p.status+(p.noticeDate?' · noticed '+fmtShort(p.noticeDate):'')+'</div>':'')
+          return '<div style="font-size:calc(14px*var(--fs,1))">'+(p.parcelNumber||'?')
+            +(l.ownershipRole&&l.ownershipRole!=='Owner'?' <span style="color:var(--text3);font-size:calc(13px*var(--fs,1))">('+l.ownershipRole+')</span>':'')
+            +(where?'<div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">'+where+'</div>':'')
+            +(p.status?'<div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">'+p.status+(p.noticeDate?' · noticed '+fmtShort(p.noticeDate):'')+'</div>':'')
             +'</div>';
         }).filter(Boolean).join('<div style="height:6px"></div>');
         if(!rows) return '';
-        return '<div class="list-item" style="cursor:default;align-items:flex-start"><div style="font-size:12px;color:var(--text3);width:70px;flex-shrink:0">Parcels</div><div>'+rows+'</div></div>';
+        return '<div class="list-item" style="cursor:default;align-items:flex-start"><div style="font-size:calc(13px*var(--fs,1));color:var(--text3);width:70px;flex-shrink:0">Parcels</div><div>'+rows+'</div></div>';
       })()}
     </div>
     <!-- Projects -->
@@ -2164,7 +2181,7 @@ function showContactDetail(id){
         const p=projs.find(x=>x.id===lk.projectId);
         return p?`<div class="list-item" style="cursor:default">
           <span class="proj-pill"><span class="proj-dot${p.status==='On hold'?' hold':''}"></span>${p.pid}</span>
-          <div style="flex:1"><div style="font-size:14px">${p.name}</div><div style="font-size:12px;color:var(--text3)">${lk.stakeholderRole||'External'} · ${lk.support||'Neutral'}</div></div>
+          <div style="flex:1"><div style="font-size:calc(14px*var(--fs,1))">${p.name}</div><div style="font-size:calc(13px*var(--fs,1));color:var(--text3)">${lk.stakeholderRole||'External'} · ${lk.support||'Neutral'}</div></div>
         </div>`:'';
       }).join('')}
     </div>`:''}
@@ -2172,16 +2189,16 @@ function showContactDetail(id){
     <div id="detail-tab-log">
       ${_buildMobileEngHistory(id, ints)}
       <div class="card" style="border-radius:0;border-left:none;border-right:none;border-top:1px solid var(--border)">
-        <div style="padding:10px 14px 4px;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase">Interactions (${ints.length})</div>
+        <div style="padding:10px 14px 4px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase">Interactions (${ints.length})</div>
         ${ints.length===0?'<div class="empty" style="padding:20px"><div class="empty-title">No interactions logged</div></div>':
         ints.map(i=>`<div class="int-item" onclick="editInteraction('${i.id}')" style="cursor:pointer">
           <div class="int-header">
             <span class="int-date">${fmt(i.date)}</span>
-            <span class="badge b-gray" style="font-size:12px">${i.channel}</span>
-            <span class="badge b-sky" style="font-size:12px">${i.subject||'General'}</span>
-            ${i.followUp?`<span class="badge ${i.followUpDone?'b-green':'b-amber'}" style="font-size:10px">${i.followUpDone?'Resolved'+(i.followUpResolved?' '+fmtShort(i.followUpResolved):''):'Open F/U'}</span>`:''}          </div>
+            <span class="badge b-gray" style="font-size:calc(13px*var(--fs,1))">${i.channel}</span>
+            <span class="badge b-sky" style="font-size:calc(13px*var(--fs,1))">${i.subject||'General'}</span>
+            ${i.followUp?`<span class="badge ${i.followUpDone?'b-green':'b-amber'}" style="font-size:calc(12px*var(--fs,1))">${i.followUpDone?'Resolved'+(i.followUpResolved?' '+fmtShort(i.followUpResolved):''):'Open F/U'}</span>`:''}          </div>
           <div class="int-summary">${i.summary}</div>
-          ${i.followUpNote&&!i.followUpDone?`<div style="margin-top:6px;padding:8px 10px;background:#FEF3CD;border-radius:6px;font-size:12px;color:#6B4400">→ ${i.followUpNote}${i.followUpDue?' ('+fmtShort(i.followUpDue)+')':''}</div>`:''}        </div>`).join('')}
+          ${i.followUpNote&&!i.followUpDone?`<div style="margin-top:6px;padding:8px 10px;background:#FEF3CD;border-radius:6px;font-size:calc(13px*var(--fs,1));color:#6B4400">→ ${i.followUpNote}${i.followUpDue?' ('+fmtShort(i.followUpDue)+')':''}</div>`:''}        </div>`).join('')}
       </div>
     </div>
 
@@ -2201,18 +2218,18 @@ function _buildMobileEngHistory(stakeId, ints) {
   const statsBar = allInts.length===0 ? '' :
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px">'
     +'<div style="background:rgba(255,255,255,.06);border-radius:8px;padding:10px;text-align:center">'
-    +'<div style="font-size:24px;font-weight:700;color:var(--accent)">'+allInts.length+'</div>'
-    +'<div style="font-size:10px;color:var(--text3);margin-top:2px">Total interactions</div></div>'
+    +'<div style="font-size:calc(24px*var(--fs,1));font-weight:700;color:var(--accent)">'+allInts.length+'</div>'
+    +'<div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px">Total interactions</div></div>'
     +'<div style="background:rgba(255,255,255,.06);border-radius:8px;padding:10px;text-align:center">'
-    +'<div style="font-size:20px;font-weight:700;color:'+(openFUs>0?'#F59E0B':'#28A870')+'">'+openFUs+'</div>'
-    +'<div style="font-size:10px;color:var(--text3);margin-top:2px">Open follow-ups</div></div>'
+    +'<div style="font-size:calc(20px*var(--fs,1));font-weight:700;color:'+(openFUs>0?'#F59E0B':'#28A870')+'">'+openFUs+'</div>'
+    +'<div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:2px">Open follow-ups</div></div>'
     +'</div>';
 
   // Channel breakdown pills
   const chanCounts = {};
   allInts.forEach(i => { chanCounts[i.channel||'Other'] = (chanCounts[i.channel||'Other']||0) + 1; });
   const pills = Object.entries(chanCounts).sort((a,b) => b[1]-a[1]).map(([ch,ct]) =>
-    '<span style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;background:rgba(255,255,255,.08);border-radius:12px;font-size:11px;color:var(--text2);margin:2px">'
+    '<span style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;background:rgba(255,255,255,.08);border-radius:12px;font-size:calc(12px*var(--fs,1));color:var(--text2);margin:2px">'
     +'<span style="color:var(--accent);font-weight:600">'+ct+'</span> '+ch+'</span>'
   ).join('');
   const pillsHtml = allInts.length ? '<div style="padding:0 16px 8px;display:flex;flex-wrap:wrap">'+pills+'</div>' : '';
@@ -2225,13 +2242,13 @@ function _buildMobileEngHistory(stakeId, ints) {
   }).sort(_intNewestFirst);
   const eventsHtml = attended.length===0 ? '' :
     '<div style="padding:0 16px 12px">'
-    +'<div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px">Events attended ('+attended.length+')</div>'
+    +'<div style="font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px">Events attended ('+attended.length+')</div>'
     +attended.map(function(m){
       var sc=m.status==='Completed'?'b-green':m.status==='Planned'?'b-sky':'b-gray';
-      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px">'
+      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:calc(13px*var(--fs,1))">'
         +'<span style="color:var(--text3);flex-shrink:0;min-width:76px">'+fmt(m.date)+'</span>'
         +'<span style="color:var(--text1);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+m.title+'</span>'
-        +'<span class="badge '+sc+'" style="font-size:10px;flex-shrink:0">'+(m.status||'Planned')+'</span>'
+        +'<span class="badge '+sc+'" style="font-size:calc(12px*var(--fs,1));flex-shrink:0">'+(m.status||'Planned')+'</span>'
         +'</div>';
     }).join('')
     +'</div>';
@@ -2275,13 +2292,13 @@ function renderInteractionsList(){
     return`<div class="int-item" onclick="editInteraction('${i.id}')" style="cursor:pointer">
       <div class="int-header">
         <span class="int-date">${fmt(i.date)}</span>
-        ${p?`<span class="proj-pill" style="font-size:10px;padding:2px 7px"><span class="proj-dot${p.status==='On hold'?' hold':''}"></span>${p.pid}</span>`:''}
-        <span class="badge b-gray" style="font-size:12px">${i.channel}</span>
-        <span class="badge b-sky" style="font-size:12px">${i.subject||'General'}</span>
+        ${p?`<span class="proj-pill" style="font-size:calc(12px*var(--fs,1));padding:2px 7px"><span class="proj-dot${p.status==='On hold'?' hold':''}"></span>${p.pid}</span>`:''}
+        <span class="badge b-gray" style="font-size:calc(13px*var(--fs,1))">${i.channel}</span>
+        <span class="badge b-sky" style="font-size:calc(13px*var(--fs,1))">${i.subject||'General'}</span>
       </div>
       <div class="int-summary">${i.summary}</div>
-      <div style="font-size:14px;font-weight:600;color:var(--sky);margin-top:4px">${s?_stakeLinkHTML(s):(i.anonLabel||'—')}${i.loggedBy?' · '+i.loggedBy:''}</div>
-      ${i.followUp&&!i.followUpDone?`<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;background:#FEF3CD;border-radius:6px;padding:4px 8px;font-size:11px;color:#6B4400"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg> F/U${i.followUpDue?' · '+fmtShort(i.followUpDue):''}</div>`:''}
+      <div style="font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--sky);margin-top:4px">${s?_stakeLinkHTML(s):(i.anonLabel||'—')}${i.loggedBy?' · '+i.loggedBy:''}</div>
+      ${i.followUp&&!i.followUpDone?`<div style="margin-top:6px;display:inline-flex;align-items:center;gap:4px;background:#FEF3CD;border-radius:6px;padding:4px 8px;font-size:calc(12px*var(--fs,1));color:#6B4400"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg> F/U${i.followUpDue?' · '+fmtShort(i.followUpDue):''}</div>`:''}
     </div>`;
   }).join('');
 }
@@ -2320,12 +2337,16 @@ function renderFollowupsList(){
   const overdue=ints.filter(i=>isOverdue(i.followUpDue));
   const open=ints.filter(i=>!isOverdue(i.followUpDue));
   let html='';
+  // Same words and colours as the desktop Follow-ups tabs: Overdue (red count)
+  // and Coming up (amber count).
+  const fuHead=(t,n,bg,fg)=>'<div class="divider-label fu-head" style="display:flex;align-items:center;color:var(--text)">'+t
+    +'<span class="fu-count" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-weight:700;text-align:center;background:'+bg+';color:'+fg+'">'+n+'</span></div>';
   if(overdue.length>0){
-    html+='<div class="divider-label" style="color:var(--red)">&#9888; Overdue ('+overdue.length+')</div>';
+    html+=fuHead('Overdue',overdue.length,'#c0392b','#fff');
     html+=overdue.map(i=>fuItemHTML(i,stakes,projs)).join('');
   }
   if(open.length>0){
-    html+='<div class="divider-label">Open ('+open.length+')</div>';
+    html+=fuHead('Coming up',open.length,'#D4860A','#1A1F2E');
     html+=open.map(i=>fuItemHTML(i,stakes,projs)).join('');
   }
   el.innerHTML=html;
@@ -2375,10 +2396,10 @@ function fuItemHTML(i,stakes,projs,resolved){
   // your list has a visible reason for being there.
   const asg=(i.followUpAssignedTo&&i.followUpAssignedTo!==i.loggedBy)
     ?'<span style="color:var(--sky);font-weight:600">'+escHtml(i.followUpAssignedTo)+'</span>'
-      +'<span style="color:#8a94a6"> &larr; assigned by '+escHtml(i.loggedBy||'—')+'</span>'
+      +'<span style="color:#5A6576"> &larr; assigned by '+escHtml(i.loggedBy||'—')+'</span>'
     :'';
   const resolveBtn=resolved
-    ?'<span style="color:var(--green);font-size:13px;font-weight:600">&#10003; Resolved</span>'
+    ?'<span style="color:var(--green);font-size:calc(14px*var(--fs,1));font-weight:600">&#10003; Resolved</span>'
     :'<button class="fu-btn fu-btn-resolve" onclick="resolveFollowup(\''+i.id+'\')">&#10003; Mark resolved</button>';
   const editBtn='<button class="fu-btn fu-btn-edit" onclick="openLogEdit(\''+i.id+'\')">Edit</button>';
   return'<div class="fu-item">'+
@@ -2493,7 +2514,7 @@ function filterStakePicker(){
   const sub=s=>s.org?(s.org+(s.title?' · '+s.title:'')):(s.title||'');
   const eh=s=>(''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const ej=s=>(''+s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  const grp=t=>`<div class="stake-opt" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text3);cursor:default;background:rgba(0,0,0,.03)">${t}</div>`;
+  const grp=t=>`<div class="stake-opt" style="font-size:calc(12px*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text3);cursor:default;background:rgba(0,0,0,.03)">${t}</div>`;
   const row=(onmd,main,subt,tag)=>`<div class="stake-opt" onmousedown="${onmd}">${tag||''}<div>${eh(main)}</div>${subt?`<div class="stake-opt-sub">${eh(subt)}</div>`:''}</div>`;
   let html='';
   if(pF){
@@ -2506,7 +2527,7 @@ function filterStakePicker(){
     }
     if(onMaster.length){
       html+=grp('On master list — tap to add to project');
-      html+=onMaster.map(s=>row("mobAddMasterToProject('"+s.id+"')",nm(s),sub(s),'<div style="float:right;font-size:11px;color:var(--sky);font-weight:700">+ Add</div>')).join('');
+      html+=onMaster.map(s=>row("mobAddMasterToProject('"+s.id+"')",nm(s),sub(s),'<div style="float:right;font-size:calc(12px*var(--fs,1));color:var(--sky);font-weight:700">+ Add</div>')).join('');
     }
     html+='<div class="stake-opt" style="color:var(--sky);font-weight:700" onmousedown="mobShowCallerInfo()">'+(rawq?'+ Add “'+eh(rawq)+'” as a new contact':'+ Add a new contact')+'</div>';
   } else {
@@ -3128,7 +3149,7 @@ function _hotWaitPill(m,now){
   var w=_hotWait(m,now); if(!w) return '';
   var c=w.level==='red'?['rgba(224,82,82,.18)','#e05252']:w.level==='amber'?['rgba(232,160,32,.18)','#e8a020']:['rgba(74,155,232,.15)','#6fb0ee'];
   var tip=w.level==='ok'?'Arrived today':w.bizDays+' business day'+(w.bizDays===1?'':'s')+' since it arrived';
-  return '<span class="hot-wait hot-wait-'+w.level+'" title="'+tip+'" style="display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:'+c[0]+';color:'+c[1]+';margin-left:6px;white-space:nowrap">'+w.text+'</span>';
+  return '<span class="hot-wait hot-wait-'+w.level+'" title="'+tip+'" style="display:inline-block;font-size:calc(12px*var(--fs,1));font-weight:700;padding:2px 8px;border-radius:9px;background:'+c[0]+';color:'+c[1]+';margin-left:6px;white-space:nowrap">'+w.text+'</span>';
 }
 // ── HOTLINE WAIT (end)
 function _hotWhen(ts){
@@ -3180,29 +3201,29 @@ function _hotCardHTML(m){
   const h=_hotLine(m.hotlineId);
   const es=m.language==='es';
   const proj=m.projectId?escHtml(_hotProjName(m.projectId)||'Project '+m.projectId)
-    :'<span style="color:var(--amber)">General mailbox — choose the project when you log it</span>';
+    :'<span style="color:var(--amber-tx)">General mailbox — choose the project when you log it</span>';
   const matches=_hotPhoneMatches(m.callerNumber,m.projectId);
   const tr=_hotHasTranscript(m)
-    ?`${es?'<div style="font-size:11px;color:var(--text3);margin-top:8px">Spanish — automatic transcript; listen before logging.</div>':''}<div style="font-size:14px;color:var(--text);line-height:1.5;margin-top:${es?4:8}px;white-space:pre-wrap">${escHtml(m.transcript)}</div>`
-    :`<div style="font-size:13px;color:var(--text3);font-style:italic;margin-top:8px">${_hotTranscriptWaiting(m)?'The transcript is on its way — or listen now.':'No transcript for this one — listen to the recording.'}</div>`;
+    ?`${es?'<div style="font-size:calc(12px*var(--fs,1));color:var(--text3);margin-top:8px">Spanish — automatic transcript; listen before logging.</div>':''}<div style="font-size:calc(14px*var(--fs,1));color:var(--text);line-height:1.5;margin-top:${es?4:8}px;white-space:pre-wrap">${escHtml(m.transcript)}</div>`
+    :`<div style="font-size:calc(14px*var(--fs,1));color:var(--text3);font-style:italic;margin-top:8px">${_hotTranscriptWaiting(m)?'The transcript is on its way — or listen now.':'No transcript for this one — listen to the recording.'}</div>`;
   const audio=m.recordingPath&&!m.audioDeletedAt
-    ?`<div id="hot-audio-${escHtml(m.id)}" style="margin-top:10px"><button class="btn-secondary" style="padding:9px;font-size:14px" onclick="mobHotPlay('${escHtml(m.id)}')">▶ Play recording${m.recordingSeconds?' ('+_hotDur(m.recordingSeconds)+')':''}</button></div>`
-    :`<div style="font-size:12px;color:var(--text3);margin-top:8px">${m.audioDeletedAt?'Recording removed after '+HOT_AUDIO_KEEP_DAYS+' days.':'The recording could not be saved — the transcript is what we have.'}</div>`;
+    ?`<div id="hot-audio-${escHtml(m.id)}" style="margin-top:10px"><button class="btn-secondary" style="padding:9px;font-size:calc(14px*var(--fs,1))" onclick="mobHotPlay('${escHtml(m.id)}')">▶ Play recording${m.recordingSeconds?' ('+_hotDur(m.recordingSeconds)+')':''}</button></div>`
+    :`<div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:8px">${m.audioDeletedAt?'Recording removed after '+HOT_AUDIO_KEEP_DAYS+' days.':'The recording could not be saved — the transcript is what we have.'}</div>`;
   const assigned=m.assignedTo?(_hotIsMe(m.assignedTo)?'Assigned to you':'Assigned to '+escHtml(m.assignedTo)):'Unassigned';
   const canCall=!!_hotCallable(m.callerNumber)&&!!h&&h.active!==false;
   return `<div class="card hot-card" data-id="${escHtml(m.id)}" style="padding:14px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-      <div style="font-size:16px;font-weight:700;color:var(--text)">${escHtml(_hotFmtPhone(m.callerNumber)||'Unknown caller')}</div>
-      ${es?'<span class="badge" style="background:#FEF3E2;color:var(--amber)">Español · LEP</span>':''}
+      <div style="font-size:calc(16px*var(--fs,1));font-weight:700;color:var(--text)">${escHtml(_hotFmtPhone(m.callerNumber)||'Unknown caller')}</div>
+      ${es?'<span class="badge" style="background:#FEF3E2;color:var(--amber-tx)">Español · LEP</span>':''}
     </div>
-    <div style="font-size:12px;color:var(--text3);margin-top:2px">${escHtml(_hotWhen(m.receivedAt))} · ${escHtml(h?h.name:'Hotline')}${m.extensionDigit&&m.extensionDigit!=='0'?' · pressed '+escHtml(m.extensionDigit):''} · ${assigned}${_hotWaitPill(m)}</div>
-    <div style="font-size:13px;color:var(--text2);margin-top:4px">${proj}</div>
-    ${matches.length?`<div style="font-size:13px;color:var(--sky);margin-top:6px">Number matches ${matches.slice(0,3).map(s=>escHtml(dispName(s)+_hotWhereLabel(s,m.projectId))).join('; ')} — suggested when you log it.</div>`:''}
+    <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">${escHtml(_hotWhen(m.receivedAt))} · ${escHtml(h?h.name:'Hotline')}${m.extensionDigit&&m.extensionDigit!=='0'?' · pressed '+escHtml(m.extensionDigit):''} · ${assigned}${_hotWaitPill(m)}</div>
+    <div style="font-size:calc(14px*var(--fs,1));color:var(--text2);margin-top:4px">${proj}</div>
+    ${matches.length?`<div style="font-size:calc(14px*var(--fs,1));color:var(--sky);margin-top:6px">Number matches ${matches.slice(0,3).map(s=>escHtml(dispName(s)+_hotWhereLabel(s,m.projectId))).join('; ')} — suggested when you log it.</div>`:''}
     ${tr}${audio}
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn-primary" style="padding:11px;font-size:14px;flex:1" onclick="mobHotLog('${escHtml(m.id)}')">Log</button>
-      ${canCall?`<button class="btn-secondary" style="padding:10px;font-size:14px;flex:1" onclick="mobHotCallBack('${escHtml(m.id)}')">📞 Call back</button>`:''}
-      <button class="btn-secondary" style="padding:10px;font-size:14px;flex:1" onclick="mobHotDismiss('${escHtml(m.id)}')">Dismiss</button>
+      <button class="btn-primary" style="padding:11px;font-size:calc(14px*var(--fs,1));flex:1" onclick="mobHotLog('${escHtml(m.id)}')">Log</button>
+      ${canCall?`<button class="btn-secondary" style="padding:10px;font-size:calc(14px*var(--fs,1));flex:1" onclick="mobHotCallBack('${escHtml(m.id)}')">📞 Call back</button>`:''}
+      <button class="btn-secondary" style="padding:10px;font-size:calc(14px*var(--fs,1));flex:1" onclick="mobHotDismiss('${escHtml(m.id)}')">Dismiss</button>
     </div>
   </div>`;
 }
@@ -3212,15 +3233,15 @@ function _hotCallCardHTML(c){
   const stake=c.stakeholderId&&(DB.get('stakeholders')||[]).find(x=>String(x.id)===String(c.stakeholderId));
   // A number typed by hand that belongs to a contact: say who, and on which project.
   const matches=stake?[]:_hotPhoneMatches(c.toNumber,c.projectId);
-  const matchLine=matches.length?`<div style="font-size:13px;color:var(--sky);margin-top:6px">Number matches ${matches.slice(0,3).map(s=>escHtml(dispName(s)+_hotWhereLabel(s,c.projectId))).join('; ')} — suggested when you log it.</div>`:'';
+  const matchLine=matches.length?`<div style="font-size:calc(14px*var(--fs,1));color:var(--sky);margin-top:6px">Number matches ${matches.slice(0,3).map(s=>escHtml(dispName(s)+_hotWhereLabel(s,c.projectId))).join('; ')} — suggested when you log it.</div>`:'';
   return `<div class="card hot-call" data-id="${escHtml(c.id)}" style="padding:14px">
-    <div style="font-size:15px;font-weight:700;color:var(--text)">${inbound?'⬇ From ':'⬆ To '}${escHtml(stake?dispName(stake):_hotFmtPhone(c.toNumber))}</div>
-    <div style="font-size:12px;color:var(--text3);margin-top:2px">${escHtml(_hotWhen(c.createdAt))} · ${escHtml(h?h.name:'Hotline')} · ${escHtml(HOT_CALL_STATUS[c.status]||c.status||'')}${c.durationSeconds?' · '+_hotDur(c.durationSeconds):''}</div>
-    ${c.projectId?`<div style="font-size:13px;color:var(--text2);margin-top:4px">${escHtml(_hotProjName(c.projectId))}</div>`:''}
+    <div style="font-size:calc(15px*var(--fs,1));font-weight:700;color:var(--text)">${inbound?'⬇ From ':'⬆ To '}${escHtml(stake?dispName(stake):_hotFmtPhone(c.toNumber))}</div>
+    <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:2px">${escHtml(_hotWhen(c.createdAt))} · ${escHtml(h?h.name:'Hotline')} · ${escHtml(HOT_CALL_STATUS[c.status]||c.status||'')}${c.durationSeconds?' · '+_hotDur(c.durationSeconds):''}</div>
+    ${c.projectId?`<div style="font-size:calc(14px*var(--fs,1));color:var(--text2);margin-top:4px">${escHtml(_hotProjName(c.projectId))}</div>`:''}
     ${matchLine}
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn-primary" style="padding:11px;font-size:14px;flex:1" onclick="mobHotCallLog('${escHtml(c.id)}')">Log this call</button>
-      <button class="btn-secondary" style="padding:10px;font-size:14px;flex:1" onclick="mobHotCallSkip('${escHtml(c.id)}')">Don’t log</button>
+      <button class="btn-primary" style="padding:11px;font-size:calc(14px*var(--fs,1));flex:1" onclick="mobHotCallLog('${escHtml(c.id)}')">Log this call</button>
+      <button class="btn-secondary" style="padding:10px;font-size:calc(14px*var(--fs,1));flex:1" onclick="mobHotCallSkip('${escHtml(c.id)}')">Don’t log</button>
     </div>
   </div>`;
 }
@@ -3229,17 +3250,17 @@ function renderHotline(){
   const who=(document.getElementById('hot-who')||{}).value||'mine';
   const msgs=_hotWaiting(who), calls=_hotMyCallsToDecide();
   // Same names and red/grey counts as the desktop inbox tabs.
-  const head=(t,n)=>`<div class="hot-head" style="font-size:14px;font-weight:700;color:var(--text)">${t}<span class="hot-count${n?' hot-count-on':''}" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:11px;font-weight:700;text-align:center;background:${n?'#c0392b':'rgba(127,127,127,.18)'};color:${n?'#fff':'var(--text3)'}">${n}</span></div>`;
+  const head=(t,n)=>`<div class="hot-head" style="font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--text)">${t}<span class="hot-count${n?' hot-count-on':''}" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:calc(12px*var(--fs,1));font-weight:700;text-align:center;background:${n?'#c0392b':'rgba(127,127,127,.18)'};color:${n?'#fff':'var(--text3)'}">${n}</span></div>`;
   body.innerHTML=
     (calls.length?`<div style="display:flex;flex-direction:column;gap:10px">${head('Calls to log',calls.length)}
-        <div style="font-size:12px;color:var(--text3);margin-top:-4px">Hotline calls you made or answered — log each one, or don’t.</div>
+        <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:-4px">Hotline calls you made or answered — log each one, or don’t.</div>
         ${calls.map(_hotCallCardHTML).join('')}</div>`:'')
     +`<div style="display:flex;flex-direction:column;gap:10px">${head('Voicemails to review',msgs.length)}
-        ${msgs.length?msgs.map(_hotCardHTML).join(''):`<div class="card" style="padding:18px;font-size:14px;color:var(--text3)">${who==='mine'?'Nothing assigned to you or unassigned.':'Nothing waiting.'}</div>`}</div>`
-    +`<div style="text-align:center;padding:10px 0 6px;font-size:13px;color:var(--text3);line-height:1.8">
+        ${msgs.length?msgs.map(_hotCardHTML).join(''):`<div class="card" style="padding:18px;font-size:calc(14px*var(--fs,1));color:var(--text3)">${who==='mine'?'Nothing assigned to you or unassigned.':'Nothing waiting.'}</div>`}</div>`
+    +`<div style="text-align:center;padding:10px 0 6px;font-size:calc(14px*var(--fs,1));color:var(--text3);line-height:1.8">
         Reassigning, history and hotline settings are on the desktop.<br>
-        <button class="btn-ghost" style="font-size:13px" onclick="showScreen('screen-home')">Dashboard</button> ·
-        <a href="index.html?desktop=1" style="font-size:13px;color:var(--text3);text-decoration:underline">Use full desktop site</a>
+        <button class="btn-ghost" style="font-size:calc(14px*var(--fs,1))" onclick="showScreen('screen-home')">Dashboard</button> ·
+        <a href="index.html?desktop=1" style="font-size:calc(14px*var(--fs,1));color:var(--text3);text-decoration:underline">Use full desktop site</a>
       </div>`;
   updateHotBadges();
 }
@@ -3259,14 +3280,14 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) _hotRefr
 async function mobHotPlay(id){
   const m=(DB.get('hotline_messages')||[]).find(x=>String(x.id)===String(id)); if(!m||!m.recordingPath) return;
   const box=document.getElementById('hot-audio-'+id); if(!box) return;
-  box.innerHTML='<span style="font-size:12px;color:var(--text3)">Loading…</span>';
+  box.innerHTML='<span style="font-size:calc(13px*var(--fs,1));color:var(--text3)">Loading…</span>';
   try{
     const h=getAuthHeaders(); delete h['Prefer'];
     const r=await fetch(SUPA_URL+'/storage/v1/object/sign/'+HOT_AUDIO_BUCKET+'/'+m.recordingPath,{method:'POST',headers:h,body:JSON.stringify({expiresIn:600})});
     if(!r.ok) throw new Error(r.status);
     const j=await r.json();
     box.innerHTML='<audio controls autoplay style="width:100%" src="'+escHtml(SUPA_URL+'/storage/v1'+j.signedURL)+'"></audio>';
-  }catch(e){ box.innerHTML='<span style="font-size:12px;color:var(--text3)">The recording could not be opened.</span>'; }
+  }catch(e){ box.innerHTML='<span style="font-size:calc(13px*var(--fs,1));color:var(--text3)">The recording could not be opened.</span>'; }
 }
 
 // ── Call back / New call (one sheet) ──
@@ -3276,18 +3297,18 @@ let _hotCallMode=null; // {kind:'back', msgId} | {kind:'new'}
 function _hotRingMeHTML(){
   return `<div class="form-group"><label class="form-label">Ring me at</label>
     <input type="tel" class="form-input" id="hot-ring-me" value="${escHtml(_hotFmtPhone(_hotMyPhone()))}" placeholder="Your own phone" maxlength="20">
-    <div style="font-size:12px;color:var(--text3);margin-top:4px">Typed once and remembered on this phone — a web page can’t read the phone’s own number.</div></div>`;
+    <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);margin-top:4px">Typed once and remembered on this phone — a web page can’t read the phone’s own number.</div></div>`;
 }
 function mobHotCallBack(id, fromLog){
   const m=(DB.get('hotline_messages')||[]).find(x=>String(x.id)===String(id)); if(!m) return;
   const h=_hotLine(m.hotlineId);
   _hotCallMode={kind:'back',msgId:String(id),fromLog:!!fromLog};
   document.getElementById('hot-call-title').textContent='Call back';
-  document.getElementById('hot-call-body').innerHTML=`<div style="font-size:14px;color:var(--text2);line-height:1.5">
+  document.getElementById('hot-call-body').innerHTML=`<div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5">
       Twilio rings <b>your phone</b> in a few seconds, showing the <b>${escHtml(h?h.name:'hotline')}</b> number ${escHtml(_hotFmtPhone(h&&h.phoneNumber))}.
       Answer and <b>press 1</b> — then it calls <b>${escHtml(_hotFmtPhone(m.callerNumber))}</b>, who also sees the hotline number, never yours.</div>
     ${_hotRingMeHTML()}
-    <div style="font-size:12px;color:var(--text3);line-height:1.5">The call is <b>not recorded</b>.${fromLog?' When you hang up, finish the log — <b>Save &amp; log call-back</b> links the call-back to this voicemail.':' Log it afterwards: Log the voicemail, then <b>Save &amp; log call-back</b>.'}</div>`;
+    <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);line-height:1.5">The call is <b>not recorded</b>.${fromLog?' When you hang up, finish the log — <b>Save &amp; log call-back</b> links the call-back to this voicemail.':' Log it afterwards: Log the voicemail, then <b>Save &amp; log call-back</b>.'}</div>`;
   _hotCallBtn(false);
   openSheet('sheet-hot-call');
 }
@@ -3310,7 +3331,7 @@ function mobHotNewCall(){
   if(!lines.length){ showToast('No hotline is switched on — set one up on the desktop (Settings → Project hotlines).','error',6000); return; }
   _hotCallMode={kind:'new'};
   document.getElementById('hot-call-title').textContent='New call';
-  document.getElementById('hot-call-body').innerHTML=`<div style="font-size:14px;color:var(--text2);line-height:1.5">
+  document.getElementById('hot-call-body').innerHTML=`<div style="font-size:calc(14px*var(--fs,1));color:var(--text2);line-height:1.5">
       Twilio rings <b>your phone</b>, showing the hotline number. Answer and <b>press 1</b> — then it dials the number below, who also sees the hotline number.</div>
     <div class="form-group"><label class="form-label">Call from</label>
       <select class="form-input form-select" id="hot-nc-line" onchange="_hotNcLine()">${lines.map(h=>`<option value="${escHtml(h.id)}">${escHtml(h.name)} · ${escHtml(_hotFmtPhone(h.phoneNumber))}</option>`).join('')}</select></div>
@@ -3318,7 +3339,7 @@ function mobHotNewCall(){
     <div class="form-group"><label class="form-label">Contact (optional — fills the number)</label><select class="form-input form-select" id="hot-nc-stake" onchange="_hotNcStake()"></select></div>
     <div class="form-group"><label class="form-label">Number to call</label><input type="tel" class="form-input" id="hot-nc-to" placeholder="(801) 555-0123" maxlength="20" oninput="_hotNcKeyed()"></div>
     ${_hotRingMeHTML()}
-    <div style="font-size:12px;color:var(--text3);line-height:1.5">Not recorded. When you hang up, the call waits at the top of this screen for <b>Log</b> or <b>Don’t log</b>. US numbers only.</div>`;
+    <div style="font-size:calc(13px*var(--fs,1));color:var(--text3);line-height:1.5">Not recorded. When you hang up, the call waits at the top of this screen for <b>Log</b> or <b>Don’t log</b>. US numbers only.</div>`;
   _hotCallBtn(false);
   _hotNcLine();
   openSheet('sheet-hot-call');
@@ -3443,22 +3464,22 @@ function _mobLogHotBox(){
   const parts=[];
   if(o.relatedTo){
     const root=(DB.get('interactions')||[]).find(x=>String(x.id)===String(o.relatedTo));
-    parts.push(`<div style="font-size:13px;color:var(--text2)">↳ Next contact on: <i>${escHtml(String(root&&root.summary||'').slice(0,90))}</i></div>`);
+    parts.push(`<div style="font-size:calc(14px*var(--fs,1));color:var(--text2)">↳ Next contact on: <i>${escHtml(String(root&&root.summary||'').slice(0,90))}</i></div>`);
   }
   if((o.suggest||[]).length){
     const all=DB.get('stakeholders')||[];
-    parts.push(`<div style="font-size:13px;color:var(--text2)">This number matches:</div><div style="display:flex;flex-wrap:wrap;gap:6px">${o.suggest.map(id=>{
+    parts.push(`<div style="font-size:calc(14px*var(--fs,1));color:var(--text2)">This number matches:</div><div style="display:flex;flex-wrap:wrap;gap:6px">${o.suggest.map(id=>{
       const s=all.find(x=>String(x.id)===String(id)); if(!s) return '';
-      return `<button class="btn-secondary" style="width:auto;padding:7px 10px;font-size:13px" onclick="mobUseStake('${escHtml(s.id)}')">Use ${escHtml(dispName(s))}</button>`;
+      return `<button class="btn-secondary" style="width:auto;padding:7px 10px;font-size:calc(14px*var(--fs,1))" onclick="mobUseStake('${escHtml(s.id)}')">Use ${escHtml(dispName(s))}</button>`;
     }).join('')}</div>`);
   }
   if(o.hotlineMsgId){
     const m=(DB.get('hotline_messages')||[]).find(x=>String(x.id)===String(o.hotlineMsgId));
     const h=m&&_hotLine(m.hotlineId);
     if(m&&_hotCallable(m.callerNumber)&&h&&h.active!==false)
-      parts.push(`<button class="btn-secondary" id="log-hot-cb" style="padding:10px;font-size:14px" onclick="mobHotCallBack('${escHtml(m.id)}',true)">📞 Call me now — call back ${escHtml(_hotFmtPhone(m.callerNumber))}</button>`);
+      parts.push(`<button class="btn-secondary" id="log-hot-cb" style="padding:10px;font-size:calc(14px*var(--fs,1))" onclick="mobHotCallBack('${escHtml(m.id)}',true)">📞 Call me now — call back ${escHtml(_hotFmtPhone(m.callerNumber))}</button>`);
   }
-  if(o.spanish) parts.push(`<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text2)"><input type="checkbox" id="log-hot-lep" checked> Mark the contact LEP (left the message in Spanish)</label>`);
+  if(o.spanish) parts.push(`<label style="display:flex;gap:8px;align-items:center;font-size:calc(14px*var(--fs,1));color:var(--text2)"><input type="checkbox" id="log-hot-lep" checked> Mark the contact LEP (left the message in Spanish)</label>`);
   box.innerHTML=parts.join('');
   // A next contact carries no follow-up of its own — that lives on the original.
   const fuCard=document.getElementById('log-fu').closest('.card'); if(fuCard) fuCard.style.display=o.relatedTo?'none':'';
@@ -3663,21 +3684,21 @@ const DEV_BYPASS = false;
       display: none;
     }
     #pi-err-panel h4 {
-      margin: 0 0 8px; color: #ff6b6b; font-size: 13px;
+      margin: 0 0 8px; color: #ff6b6b; font-size: calc(14px*var(--fs,1));
       display: flex; justify-content: space-between; align-items: center;
     }
-    #pi-err-panel h4 span { cursor: pointer; opacity: .7; font-size: 16px; }
+    #pi-err-panel h4 span { cursor: pointer; opacity: .7; font-size: calc(16px*var(--fs,1)); }
     #pi-err-panel h4 span:hover { opacity: 1; }
     .pi-err-entry {
-      border-bottom: 1px solid #333; padding: 6px 0; font-size: 11px;
+      border-bottom: 1px solid #333; padding: 6px 0; font-size: calc(12px*var(--fs,1));
     }
     .pi-err-entry:last-child { border-bottom: none; }
     .pi-err-msg { color: #ff6b6b; font-weight: 600; }
-    .pi-err-src { color: #8be9fd; font-size: 10px; margin-top: 2px; }
-    .pi-err-time { color: #6272a4; font-size: 10px; }
+    .pi-err-src { color: #8be9fd; font-size: calc(12px*var(--fs,1)); margin-top: 2px; }
+    .pi-err-time { color: #6272a4; font-size: calc(12px*var(--fs,1)); }
     #pi-err-clear {
       margin-top: 10px; background: #333; color: #ccc; border: none;
-      border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 11px;
+      border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: calc(12px*var(--fs,1));
     }
     #pi-err-clear:hover { background: #444; }
   `;

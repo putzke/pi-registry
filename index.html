@@ -71,6 +71,15 @@ body{font-family:var(--font);font-size:calc(14px*var(--fs,1));background:var(--n
 .nav-btn.nav-util:not(.active){background:rgba(120,140,170,.10)}
 .nav-btn.nav-util:not(.active):hover{background:rgba(120,140,170,.17)}
 .nav-badge{margin-left:auto;font-size:calc(12px*var(--fs,1));font-weight:600;border-radius:10px;padding:1px 6px;min-width:18px;text-align:center;background:var(--sky);color:#fff}
+.dlg-tabs{display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin:-6px 0 14px;position:sticky;top:-18px;background:#162840;z-index:3;padding-top:4px}
+.dlg-tabs .hot-tab{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:6px 1px 9px;font:inherit;font-size:calc(14px*var(--fs,1));font-weight:500;color:var(--slate);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.dlg-tabs .hot-tab.on{color:var(--white);font-weight:700;border-bottom-color:var(--sky-lt)}
+.dlg-tabs .dlg-dot{width:8px;height:8px;border-radius:50%;background:var(--red-tx);display:none}
+.dlg-tabs .hot-tab.bad .dlg-dot{display:inline-block}
+.dlg-pane{display:none}.dlg-pane.on{display:block}
+#f-matt-wrap label{text-transform:none;letter-spacing:0;font-weight:400;margin:0}
+.ui-tabs>.hot-tab{position:relative}
+.ui-tabs>.hot-tab+.hot-tab::before{content:'';position:absolute;left:-14px;top:22%;height:56%;width:1px;background:var(--border-md);pointer-events:none}
 .nav-badge.warn{background:var(--amber);color:var(--navy)}
 .nav-badge.hide{display:none}
 .sidebar-foot{padding:10px 16px;border-top:1px solid var(--border);font-size:calc(12px*var(--fs,1));color:var(--slate)}
@@ -7945,10 +7954,65 @@ async function cuKeep() {
 }
 
 // ── MODALS ────────────────────────────────────
+// ── Tabbed dialogs (Dec 2026, Jeff: "keep the user from having to scroll") ──
+// _dlgTabs(id, panes) returns a tab strip + one pane per tab for an openM body.
+// Every field stays in the page (hidden panes are display:none), so each
+// dialog's save code reads its fields by id exactly as before; Save saves all
+// tabs. After openM, call _dlgFit(id): the body is sized to the tallest pane so
+// switching tabs never makes the window jump. On Save, a required field (label
+// ending in *) left empty on another tab marks that tab with a red dot and
+// switches to it before the dialog's own check speaks.
+function _dlgTabs(id, panes){
+  return `<div class="dlg-tabs ui-tabs" id="${id}" role="tablist">${panes.map((p,i)=>`<button type="button" role="tab" class="hot-tab${i?'':' on'}" data-pane="${p.k}" aria-selected="${!i}" onclick="_dlgShow('${id}','${p.k}')">${p.label}${p.n?_uiCount(p.n,'rgba(255,255,255,.16)','var(--white)','dlg-count'):''}<span class="dlg-dot" aria-hidden="true"></span></button>`).join('')}</div>`
+    + panes.map((p,i)=>`<div class="dlg-pane${i?'':' on'}" data-tabs="${id}" data-pane="${p.k}" role="tabpanel">${p.html}</div>`).join('');
+}
+function _dlgShow(id,k){
+  document.querySelectorAll(`#${id} .hot-tab`).forEach(b=>{const on=b.dataset.pane===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  document.querySelectorAll(`.dlg-pane[data-tabs="${id}"]`).forEach(p=>p.classList.toggle('on',p.dataset.pane===k));
+}
+function _dlgFit(id){
+  const panes=[...document.querySelectorAll(`.dlg-pane[data-tabs="${id}"]`)]; if(!panes.length) return;
+  const cur=panes.find(p=>p.classList.contains('on'));
+  let h=0; panes.forEach(p=>{p.classList.add('on');h=Math.max(h,p.offsetHeight);p.classList.remove('on');}); if(cur) cur.classList.add('on');
+  panes.forEach(p=>p.style.minHeight=h+'px');
+  // Required fields: check on the primary button, before the dialog's own save.
+  const ftr=document.getElementById('m-ftr');
+  ftr.querySelectorAll('.btn-primary').forEach(b=>b.addEventListener('click',()=>_dlgCheckRequired(id),true));
+}
+function _dlgEmptyRequired(pane){
+  return [...pane.querySelectorAll('.fr')].filter(fr=>{const l=fr.querySelector(':scope>label');if(!l||!/\*\s*$/.test(l.textContent.split('(')[0].trim()))return false;
+    const f=fr.querySelector('input:not([type=hidden]):not([type=checkbox]),select,textarea');return f&&!String(f.value||'').trim();});
+}
+function _dlgCheckRequired(id){
+  let first=null;
+  document.querySelectorAll(`.dlg-pane[data-tabs="${id}"]`).forEach(p=>{const bad=_dlgEmptyRequired(p).length>0;
+    const b=document.querySelector(`#${id} .hot-tab[data-pane="${p.dataset.pane}"]`); if(b) b.classList.toggle('bad',bad); if(bad&&!first) first=p.dataset.pane;});
+  if(first){ const cur=document.querySelector(`#${id} .hot-tab.on`); if(!cur||!cur.classList.contains('bad')) _dlgShow(id,first); }
+}
+
+// One footer order in every dialog (Jeff, Dec 2026 — it changed from dialog to
+// dialog): Delete on the left, then a gap, then Cancel, then Save. Applied
+// here so every caller of openM follows it without each footer being edited.
+// Only moves buttons; never adds or removes one.
+function _normFooter(f){
+  if(!f) return;
+  const kids=[...f.children];
+  const isDel=b=>b.tagName==='BUTTON'&&(/\bbtn-danger\b/.test(b.className)||/^\s*(\S+\s)?delete\b/i.test(b.textContent||''));
+  const isCancel=b=>b.tagName==='BUTTON'&&/^\s*cancel\s*$/i.test(b.textContent||'');
+  const dels=kids.filter(isDel);
+  if(dels.length){
+    dels.slice().reverse().forEach(b=>{ b.style.marginLeft=''; f.insertBefore(b,f.firstChild); });
+    const sp=document.createElement('span'); sp.className='mftr-sp'; sp.style.flex='1';
+    f.insertBefore(sp,dels[dels.length-1].nextSibling);
+  }
+  const cancel=kids.find(isCancel), prim=[...f.children].find(b=>/\bbtn-primary\b/.test(b.className||''));
+  if(cancel&&prim&&(cancel.compareDocumentPosition(prim)&Node.DOCUMENT_POSITION_PRECEDING)) f.insertBefore(cancel,prim);
+}
 function openM(title,body,footer,large){
   document.getElementById('m-title').textContent=title;
   document.getElementById('m-body').innerHTML=body;
   document.getElementById('m-ftr').innerHTML=footer;
+  _normFooter(document.getElementById('m-ftr'));
   document.getElementById('modal-box').className='modal'+(large?' modal-lg':'');
   document.getElementById('modal-ov').classList.add('open');
 }
@@ -10914,7 +10978,7 @@ function renderHotline(el){
     </div>
     <div class="content" style="display:block;overflow-y:auto"><div style="padding:18px 24px;max-width:980px">
       <div style="font-size:calc(13px*var(--fs,1));color:var(--fog);margin-bottom:10px">Voicemails from the project hotlines, and calls placed from them. Nothing counts as an interaction until you log it.</div>
-      <div id="hot-tabs" role="tablist" style="display:flex;gap:26px;border-bottom:1px solid var(--border-md);margin-bottom:12px">
+      <div id="hot-tabs" class="ui-tabs" role="tablist" style="display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin-bottom:12px">
         ${tabBtn('pending','Voicemails to review',pending.length)}${tabBtn('calls','Calls to log',toDecide.length)}${tabBtn('closed','History',null)}
       </div>
       ${filterRow?`<div id="hot-filters" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${filterRow}</div>`:''}
@@ -23850,7 +23914,7 @@ function rebuildMeetingAttendeePicker(projId) {
   var wrap = document.getElementById('f-matt-wrap');
   if (!wrap) return;
   if (!projId) {
-    wrap.innerHTML = '<span style="font-size:calc(13px*var(--fs,1));color:var(--fog);padding:4px 2px">Select a project above to pick linked stakeholders.</span>';
+    wrap.innerHTML = '<span style="font-size:calc(13px*var(--fs,1));color:var(--fog);padding:4px 2px">Pick the project on the Details tab to choose linked stakeholders.</span>';
     return;
   }
   var ps = DB.get('project_stakeholders') || [];
@@ -23909,6 +23973,8 @@ function openMeetingModal(id){
   const pF=S.projectFilter;
 
   openM(id?'Edit event':'Log event',`
+  ${_dlgTabs('mt-tabs',[
+  {k:'details',label:'Details',html:`
   <div class="fgrid fg2f">
     <div class="fr"><label>Event title *</label><input id="f-mt" value="${m.title||''}"></div>
     <div class="fr"><label>Date *</label><input type="date" id="f-md" value="${m.date||''}"></div>
@@ -23918,18 +23984,18 @@ function openMeetingModal(id){
     <div class="fr"><label>Event type</label><select id="f-mty">${(m.type&&MEETING_TYPES.indexOf(m.type)<0?[m.type]:[]).concat(MEETING_TYPES).map(t=>`<option${m.type===t?' selected':''}>${escHtml(t)}</option>`).join('')}</select>
       <div style="font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:4px;line-height:1.5">An event is a gathering — people together at a set time, in person or online. A flyer, mailer, email or post is <strong>Outreach</strong>; a one-to-one conversation is an <strong>Interaction</strong>.</div></div>
   </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Location / venue</label><input id="f-ml" value="${m.location||''}"></div>
+  <div class="fgrid fg3f">
     <div class="fr"><label>Status</label><select id="f-ms2">${['Planned','Completed','Cancelled'].map(s=>`<option${(m.status||'Planned')===s?' selected':''}>${s}</option>`).join('')}</select></div>
-  </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Total attendance count</label><input type="number" id="f-mac" min="0" value="${m.attendanceCount||''}"></div>
-    <div class="fr"><label>Comment cards received</label><input type="number" id="f-mcc" min="0" value="${m.commentCards||''}"></div>
-  </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Handouts distributed</label><input id="f-mh" value="${m.handouts||''}" placeholder="e.g. Fact sheet, Project map"></div>
     <div class="fr"><label>Virtual / in-person</label><select id="f-mfm"><option${(m.format||'In-person')==='In-person'?' selected':''}>In-person</option><option${m.format==='Virtual'?' selected':''}>Virtual</option><option${m.format==='Hybrid'?' selected':''}>Hybrid</option></select></div>
+    <div class="fr"><label>Location / venue</label><input id="f-ml" value="${m.location||''}"></div>
   </div>
+  <div class="fgrid fg3f">
+    <div class="fr"><label>Attendance</label><input type="number" id="f-mac" min="0" value="${m.attendanceCount||''}"></div>
+    <div class="fr"><label>Comment cards</label><input type="number" id="f-mcc" min="0" value="${m.commentCards||''}"></div>
+    <div class="fr"><label>Handouts</label><input id="f-mh" value="${m.handouts||''}" placeholder="e.g. Fact sheet, Project map"></div>
+  </div>
+`},
+  {k:'attendees',label:'Attendees',n:(Array.isArray(m.attendeeIds)?m.attendeeIds.length:0)+String(m.additionalAttendees||'').split(/[\n,]+/).filter(x=>x.trim()).length,html:`
   <div class="fr"><label>Linked attendees <span style="font-weight:400;color:var(--fog)">(stakeholders from this project)</span></label>
     <input id="f-matt-search" placeholder="Filter by name…" oninput="filterMeetingAttendees(this.value)" style="margin-bottom:6px;font-size:calc(13px*var(--fs,1));padding:4px 8px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:6px;color:var(--white);width:100%;box-sizing:border-box">
     <div id="f-matt-wrap" style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:6px;max-height:200px;overflow-y:auto">
@@ -23939,7 +24005,7 @@ function openMeetingModal(id){
       var linked=projId?ps.filter(function(x){return String(x.projectId)===String(projId);}):[];
       var stakes=DB.getActive('stakeholders')||[];
       var existingIds=Array.isArray(m.attendeeIds)?m.attendeeIds.map(String):[];
-      if(!projId||linked.length===0) return '<div style="padding:8px 10px;font-size:calc(13px*var(--fs,1));color:var(--fog)">Select a project above to pick linked stakeholders.</div>';
+      if(!projId||linked.length===0) return '<div style="padding:8px 10px;font-size:calc(13px*var(--fs,1));color:var(--fog)">Pick the project on the Details tab to choose linked stakeholders.</div>';
       var sortedLinked=linked.slice().sort(function(a,b){
         var sa=stakes.find(function(x){return String(x.id)===String(a.stakeholderId);})||{};
         var sb_=stakes.find(function(x){return String(x.id)===String(b.stakeholderId);})||{};
@@ -23979,17 +24045,20 @@ function openMeetingModal(id){
     })()}
     </div>
   </div>
-  <div class="fcheck" style="margin-top:6px;margin-bottom:10px"><input type="checkbox" id="f-mequity"${m.equityFormSubmitted?' checked':''}><label for="f-mequity">Equity / civil rights compliance form submitted <span style="font-size:calc(12px*var(--fs,1));font-weight:400;color:var(--fog)">(Title VI summary, sign-in sheet, or civil rights documentation submitted to coordinator)</span></label></div>
   <div class="fr"><label>Additional attendees <span style="font-weight:400;color:var(--fog)">(not in stakeholder list)</span></label>
     <textarea id="f-madd" style="height:60px" placeholder="One per line or comma-separated — e.g. John Smith, Jane Doe">${m.additionalAttendees||''}</textarea>
   </div>
+  <div class="fcheck" style="margin-top:6px;margin-bottom:10px"><input type="checkbox" id="f-mequity"${m.equityFormSubmitted?' checked':''}><label for="f-mequity">Equity / civil rights compliance form submitted <span style="font-size:calc(12px*var(--fs,1));font-weight:400;color:var(--fog)">(Title VI summary, sign-in sheet, or civil rights documentation submitted to coordinator)</span></label></div>
+`},
+  {k:'notes',label:'Notes &amp; actions',n:['agenda','keyConcerns','actionItems','notes'].filter(k=>String(m[k]||'').trim()).length,html:`
   <div class="fr"><label>Purpose / agenda</label><textarea id="f-mga" style="height:60px">${m.agenda||''}</textarea></div>
   <div class="fr"><label>Key concerns raised</label><textarea id="f-mkc" style="height:60px">${m.keyConcerns||''}</textarea></div>
   <div class="fr"><label>Action items agreed</label><textarea id="f-mai" style="height:60px" placeholder="What the team committed to at this event — one per line">${m.actionItems||''}</textarea><div style="font-size:calc(12px*var(--fs,1));color:var(--slate);margin-top:4px;">Recorded on this event only. To put one of these on someone's plate, log it as an interaction with a follow-up, or raise an issue — those carry a stakeholder, an owner and a due date.</div></div>
-  <div class="fr"><label>Notes</label><textarea id="f-mno">${m.notes||''}</textarea></div>`,
+  <div class="fr"><label>Notes</label><textarea id="f-mno">${m.notes||''}</textarea></div>`}])}`,
   `${id?`<button class="btn btn-danger btn-sm" onclick="delMeeting('${id}')">Delete</button>`:''}
    <button class="btn" onclick="closeM()">Cancel</button>
    <button class="btn btn-primary" onclick="saveMeeting()">Save event</button>`);
+  _dlgFit('mt-tabs');
 }
 
 async function saveMeeting(){
@@ -28974,7 +29043,7 @@ function _uiCount(n,bg,fg,cls){
 }
 // tabs: [{k,label,n,bg,fg,title}] ; onclick receives the key via the template "{k}"
 function _uiTabs(id,cur,tabs,onclickTpl,cls){
-  return `<div id="${id}" role="tablist" style="display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin-bottom:10px">${tabs.map(t=>{const on=cur===t.k;
+  return `<div id="${id}" class="ui-tabs" role="tablist" style="display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin-bottom:10px">${tabs.map(t=>{const on=cur===t.k;
     return `<button type="button" role="tab" aria-selected="${on}" class="hot-tab ${cls}${on?' on':''}" data-tab="${t.k}"${t.title?` title="${t.title}"`:''} onclick="${onclickTpl.replace(/\{k\}/g,t.k)}" style="background:none;border:0;border-bottom:3px solid ${on?'var(--sky-lt)':'transparent'};margin-bottom:-1px;padding:8px 2px 10px;font:inherit;font-size:calc(15px*var(--fs,1));font-weight:${on?700:500};color:${on?'var(--white)':'var(--slate)'};cursor:pointer">${t.label}${t.n==null?'':_uiCount(t.n,t.bg,t.fg,t.countCls)}</button>`;}).join('')}</div>`;
 }
 // segmented: [[k,label,title]]
@@ -29151,8 +29220,9 @@ function openCommModal(id) {
   const projId = c.projectId || S.projectFilter || '';
   S._commEditProjId = projId;
 
-  const body = `
-    <div class="fsec">Commitment details</div>
+  const nProg = ['followUpActions','notes','fulfilledNotes'].filter(k=>String(c[k]||'').trim()).length;
+  const body = _dlgTabs('cm-tabs',[
+  {k:'commitment',label:'Commitment',html:`
     <div class="fr"><label>Commitment *</label>
       <textarea id="f-comm" rows="3" placeholder="Describe the specific commitment made (e.g. 'We will provide 72-hour advance notice before any driveway closure')" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:10px 12px;resize:vertical;font-family:inherit;line-height:1.6;box-sizing:border-box">${c.commitment||''}</textarea>
     </div>
@@ -29168,7 +29238,21 @@ function openCommModal(id) {
         </select>
       </div>
     </div>
-    <div class="fsec">Parties</div>
+    <div id="f-fulfilled-wrap" style="display:${(c.status==='Fulfilled'||c.status==='Overdue'&&c.fulfilledDate)?'block':'none'}">
+      <div class="fgrid fg2f">
+        <div class="fr"><label>Fulfilled date</label><input type="date" id="f-cfuldate" value="${c.fulfilledDate||''}"></div>
+        <div class="fr"><label>Fulfillment notes</label>
+          <input id="f-cfulnotes" value="${c.fulfilledNotes||''}" placeholder="How was this commitment fulfilled?">
+        </div>
+      </div>
+    </div>
+    <div class="fgrid fg2f">
+      <div class="fr"><label>Due date <span style="font-weight:400;color:var(--fog)">(optional)</span></label><input type="date" id="f-cduedate" value="${c.dueDate||''}"></div>
+      <div class="fr"><label>Source / how commitment was made</label>
+        <input id="f-csource" value="${c.source||''}" placeholder="e.g. Public hearing, one-on-one meeting, letter">
+      </div>
+    </div>`},
+  {k:'parties',label:'Parties &amp; dates',html:`
     <div class="fgrid fg2f">
       <div class="fr"><label>Project *</label>
         <select id="f-cpid" onchange="_commProjChanged(this.value)">
@@ -29180,7 +29264,7 @@ function openCommModal(id) {
         <div style="position:relative">
           <input id="f-cstake-search" autocomplete="off" placeholder="Search stakeholders…"
             style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:8px 12px"
-            oninput="_commStakeSearchInput(this.value)" onfocus="_commStakeSearch(this.value)">
+            oninput="_commStakeSearchInput(this.value)" onfocus="_commStakeSearch(this.value)" onblur="setTimeout(()=>{const l=document.getElementById('f-cstake-list');if(l)l.style.display='none';},150)">
           <input type="hidden" id="f-cstake" value="${c.stakeholderId||''}">
           <div id="f-cstake-list" style="display:none;position:absolute;z-index:999;width:100%;max-height:200px;overflow-y:auto;background:var(--navy-mid);border:1px solid var(--border);border-radius:7px;margin-top:3px"></div>
         </div>
@@ -29196,42 +29280,29 @@ function openCommModal(id) {
         <input id="f-cmadeby" value="${c.madeBy||''}" placeholder="Name responsible for fulfilling">
       </div>
     </div>
-    <div class="fsec">Dates & context</div>
     <div class="fgrid fg2f">
       <div class="fr"><label>Date made</label><input type="date" id="f-cdatemade" value="${c.dateMade||localToday()}"></div>
-      <div class="fr"><label>Due date <span style="font-weight:400;color:var(--fog)">(optional)</span></label><input type="date" id="f-cduedate" value="${c.dueDate||''}"></div>
-    </div>
-    <div class="fgrid fg2f">
       <div class="fr"><label>Project phase at time of commitment</label>
         <select id="f-cphase">
           <option value="">— Not specified —</option>
           ${_phaseOptions(c.phase).map(ph=>`<option value="${escHtml(ph)}" ${c.phase===ph?'selected':''}>${escHtml(ph)}</option>`).join('')}
         </select>
       </div>
-      <div class="fr"><label>Source / how commitment was made</label>
-        <input id="f-csource" value="${c.source||''}" placeholder="e.g. Public hearing, one-on-one meeting, letter">
-      </div>
-    </div>
-    <div id="f-fulfilled-wrap" style="display:${(c.status==='Fulfilled'||c.status==='Overdue'&&c.fulfilledDate)?'block':'none'}">
-      <div class="fgrid fg2f">
-        <div class="fr"><label>Fulfilled date</label><input type="date" id="f-cfuldate" value="${c.fulfilledDate||''}"></div>
-        <div class="fr"><label>Fulfillment notes</label>
-          <input id="f-cfulnotes" value="${c.fulfilledNotes||''}" placeholder="How was this commitment fulfilled?">
-        </div>
-      </div>
-    </div>
+    </div>`},
+  {k:'progress',label:'Progress',n:nProg,html:`
     <div class="fr"><label>Follow-up actions taken <span style="font-weight:400;color:var(--fog)">(ongoing steps before fulfillment)</span></label>
       <textarea id="f-cfollowup" rows="2" placeholder="Document ongoing follow-up steps, responses, and communications toward fulfilling this commitment…" style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:10px 12px;resize:vertical;font-family:inherit;line-height:1.6;box-sizing:border-box">${c.followUpActions||''}</textarea>
     </div>
     <div class="fr"><label>Notes</label>
       <input id="f-cnotes" value="${c.notes||''}" placeholder="Additional context, related documents, background…">
-    </div>`;
+    </div>`}]);
 
   const footer = `<button class="btn" onclick="closeM()">Cancel</button>
     ${id ? `<button class="btn btn-danger" onclick="delCommitment('${id}')">Delete</button>` : ''}
     <button class="btn btn-primary" onclick="saveCommitment()">Save commitment</button>`;
 
   openM(id ? 'Edit commitment' : 'New commitment', body, footer, true);
+  _dlgFit('cm-tabs');
 
   // Always initialise pickers — even empty projId clears stale S._commStakes
   _commProjChanged(projId||'', c.stakeholderId||'');
@@ -29276,7 +29347,10 @@ function _commProjChanged(projId, preselStakeId) {
     const s = projStakes.find(x=>String(x.id)===String(preselStakeId));
     if (s && srch) srch.value=((s.firstName||'')+' '+(s.lastName||'')).trim()||s.org||'';
   }
-  _commStakeSearch('');
+  // The suggestion list opens only while you are in the box. Opening it here
+  // unconditionally dropped it open over the form as the dialog appeared.
+  if (srch && document.activeElement === srch) _commStakeSearch(srch.value||'');
+  else { const l = document.getElementById('f-cstake-list'); if (l) l.style.display = 'none'; }
 }
 
 function _commStakeSearchInput(q) {

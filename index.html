@@ -7991,6 +7991,10 @@ function _dlgFit(id){
   // own; the others stay at the height that fits, so they never scroll.
   const body=document.getElementById('m-body');
   if(body&&body.scrollHeight>body.clientHeight+1){ h=Math.max(0,h-(body.scrollHeight-body.clientHeight)); panes.forEach(p=>p.style.minHeight=h+'px'); }
+  // Hold the window at this height: a pane whose content grows (+ Add on the
+  // Issue's linked interactions) scrolls inside the window instead of
+  // stretching it, so what you clicked stays under the pointer.
+  if(body){ body.style.boxSizing='border-box'; body.style.height=body.offsetHeight+'px'; body.style.flex='none'; }
   // Required fields: check on the primary button, before the dialog's own save.
   const ftr=document.getElementById('m-ftr');
   ftr.querySelectorAll('.btn-primary').forEach(b=>b.addEventListener('click',()=>_dlgCheckRequired(id),true));
@@ -8033,7 +8037,7 @@ function _normFooter(f){
 }
 function openM(title,body,footer,large){
   document.getElementById('m-title').textContent=title;
-  document.getElementById('m-body').innerHTML=body;
+  const _mb=document.getElementById('m-body'); _mb.style.height=''; _mb.style.flex=''; _mb.innerHTML=body;
   document.getElementById('m-ftr').innerHTML=footer;
   _normFooter(document.getElementById('m-ftr'));
   document.getElementById('modal-box').className='modal'+(large?' modal-lg':'');

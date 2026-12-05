@@ -235,7 +235,10 @@ four building blocks, A–D).
   to the tallest (`.dlg-pane.on` is `display:flow-root` so a last field's
   margin counts — without it the window jumped 12px between tabs), capped at
   what the screen allows (only an over-tall pane, e.g. a long hotline menu,
-  scrolls). Save first runs `_dlgCheckRequired`: a tab with an empty field
+  scrolls), then holds the window at that height (`m-body` gets a fixed
+  height; `openM` clears it) so content that grows inside a tab scrolls
+  rather than stretching the window — test 130's "row stays under the
+  pointer" caught that. Save first runs `_dlgCheckRequired`: a tab with an empty field
   whose label ends in `*` gets a red dot and is shown. Save checks that are
   not "required" (bad e-mail, bad dates) call `_dlgShow(id,tab)` before their
   alert. `_dlgSetCount` keeps a tab's count live (Issue → Linked

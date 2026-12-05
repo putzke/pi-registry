@@ -361,6 +361,13 @@ a Twilio trial + one number on DEV for a real call, then release.
   `minmax(0,1fr)` columns with a header row, so they no longer push the dialog
   into sideways scrolling. Guarded by
   `test/tests/126-hotline-dialog-layout.test.js` (fails on the old code).
+  **Dec 2026 (DEV, Jeff): the flow strip became the dialog's tabs** — Line ·
+  1 Greeting · 2 Spanish · 3 Projects · 4 Ringing · 5 Voicemail · Preview
+  ("What callers hear" + the Twilio webhook line). `_hotFlowStripHTML` and
+  the `.hl-flow`/`.hl-chip` CSS are gone; `_hotPreview` greys the skipped
+  steps' tabs (`#hl-tabs .hot-tab.off`). Step sections keep their
+  `hl-step-*` ids. See "Layering and grouping" in
+  `docs/notes/dashboard-projects-team.md`.
 - **Settings page in colour-coded groups (DEV, Nov 2026, Jeff).** `renderSettings`
   wraps the same nine cards in `.set-group` sections with a jump strip
   (`.set-strip`, sticky): Your account (two-step, Claude key) · Team & client

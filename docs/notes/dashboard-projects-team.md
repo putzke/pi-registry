@@ -216,3 +216,53 @@ could never save (`group_id` is bigint). Now `_saveGroup` is async, awaits
 the project (`_groupNameKey`: case and spacing ignored). An id the cache no
 longer has redraws the list with a toast instead of throwing. Guarded by
 `test/tests/113-group-save-race.test.js` (fails on the old code).
+
+### Layering and grouping: tabs, one footer, one status palette (DEV, Dec 2026, Jeff)
+Jeff's standing rule (2026-12-05): use tabs and labelled Show filters to save
+space; long edit pop-ups get tabs so nobody scrolls; before building a shared
+component, say where it goes and show a preview (the approved preview had
+four building blocks, A–D).
+- **List tabs** — `_uiTabs(id,cur,tabs,onclickTpl,cls)`, `_uiSeg`, `_uiCount`,
+  `_uiLbl` (before `renderCommitments`). Follow-ups and Commitments use them.
+  `.ui-tabs>.hot-tab+.hot-tab::before` draws the thin vertical divider between
+  tabs (Jeff asked for it); the Hotline view's `#hot-tabs` has the class too.
+  Commitments (RELEASED 2026-12-05): tabs Overdue · Open · Fulfilled with
+  counts, `S.commStatus` null = Overdue if any, else Open.
+- **A · Dialog tabs** — `_dlgTabs(id,panes)` returns the strip + panes for an
+  `openM` body; call `_dlgFit(id)` after `openM`. Every field stays in the
+  page (hidden panes are `display:none`), so each save function reads its
+  ids exactly as before and Save saves every tab. `_dlgFit` sizes every pane
+  to the tallest (`.dlg-pane.on` is `display:flow-root` so a last field's
+  margin counts — without it the window jumped 12px between tabs), capped at
+  what the screen allows (only an over-tall pane, e.g. a long hotline menu,
+  scrolls). Save first runs `_dlgCheckRequired`: a tab with an empty field
+  whose label ends in `*` gets a red dot and is shown. Save checks that are
+  not "required" (bad e-mail, bad dates) call `_dlgShow(id,tab)` before their
+  alert. `_dlgSetCount` keeps a tab's count live (Issue → Linked
+  interactions). Tabbed: Event (Details · Attendees · Notes & actions),
+  Commitment (Commitment · Parties & dates · Progress), Outreach (What was
+  done · Description & note · Engagement), Public comment (Comment ·
+  Commenter · Response), Project (Project · Timeline & NEPA · Website), Issue
+  (Issue · Resolution · Linked interactions n), Hotline (Line · 1 Greeting ·
+  2 Spanish · 3 Projects · 4 Ringing · 5 Voicemail · Preview — the old flow
+  strip became the tabs; a skipped step's tab greys). Dialogs that already
+  fit (stakeholder, deliverable, team member, link, comment period) are left
+  alone. Tests that type into a field on another tab click that tab first,
+  as a user would (93, 126).
+- **B · One footer order** — `_normFooter` (called by `openM`): Delete on the
+  left, a gap, then Cancel, then Save. Only moves buttons.
+- **C · One status palette** — `UI_TONE` (next to `STATUS_COLORS`): red =
+  overdue/high, amber = in progress/coming up/medium/on hold, sky =
+  open/planned/active/monitoring, green = fulfilled/resolved/complete, grey =
+  cancelled/not started/low. `_uiChip(text)` / `_uiChipCls(status)` use the
+  existing `.badge b-*` classes; `STATUS_COLORS`/`PRIORITY_COLORS` derive from
+  it. Applied to the Commitments cards, Issues, Deliverables, Events and
+  Projects status chips. Changes on purpose: an Open issue is sky (was red),
+  a Low priority grey (was green), an Active project sky and a Complete one
+  green (were green / sky), Cancelled grey (was red). Reports, print, PDF and
+  the portal keep their own colours.
+- **D · Form grid** — short fields two or three to a row (`.fgrid .fg2f/.fg3f`).
+  Edit interaction: Date/Channel/Direction and Subject/Nature/Link to issue
+  rows (65px shorter); the follow-up box stays on the same page.
+- **Commitment "Made to" list** opens only while you type in it (it used to
+  open whenever the project changed).

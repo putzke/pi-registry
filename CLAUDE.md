@@ -13,7 +13,7 @@ them record a bug that was fixed once and must not come back.
 | Working on… | Read |
 |---|---|
 | Brand, logos, letterhead, the app.cirruscc.com domain | `docs/notes/brand-and-domain.md` |
-| Dashboard cards, Projects view, client update briefing, PI team / PI Lead / "My projects", Team view, stakeholder groups, dialog backdrop, badge refresh | `docs/notes/dashboard-projects-team.md` |
+| Dashboard cards, Projects view, client update briefing, PI team / PI Lead / "My projects", Team view, stakeholder groups, dialog backdrop, badge refresh, dialog tabs + footer order + status-chip palette (`_dlgTabs`, `_uiTabs`, `UI_TONE`) | `docs/notes/dashboard-projects-team.md` |
 | Reports view, quick reports, report package, PI report editor + sections, Report at a glance, .docx export, letterhead logos, archive + snapshots, final PDF, status report, Claude AI calls / models | `docs/notes/reports.md` |
 | Interactions, Quick log, follow-ups, Assign-to, next contacts / conversations, issues + issue picker, events, `toSB` partial saves, AI contact import | `docs/notes/interactions-followups-issues.md` |
 | Deliverables (progress, past due, periods, templates) and the NEPA checklist / classification | `docs/notes/deliverables-nepa.md` |

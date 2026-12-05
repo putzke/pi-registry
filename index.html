@@ -76,7 +76,7 @@ body{font-family:var(--font);font-size:calc(14px*var(--fs,1));background:var(--n
 .dlg-tabs .hot-tab.on{color:var(--white);font-weight:700;border-bottom-color:var(--sky-lt)}
 .dlg-tabs .dlg-dot{width:8px;height:8px;border-radius:50%;background:var(--red-tx);display:none}
 .dlg-tabs .hot-tab.bad .dlg-dot{display:inline-block}
-.dlg-pane{display:none}.dlg-pane.on{display:block}
+.dlg-pane{display:none}.dlg-pane.on{display:flow-root}
 #f-matt-wrap label{text-transform:none;letter-spacing:0;font-weight:400;margin:0}
 .ui-tabs>.hot-tab{position:relative}
 .ui-tabs>.hot-tab+.hot-tab::before{content:'';position:absolute;left:-14px;top:22%;height:56%;width:1px;background:var(--border-md);pointer-events:none}
@@ -368,12 +368,7 @@ select optgroup{background:var(--navy-mid);color:var(--sky-lt);font-weight:700;f
 .hl-num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#0B1929;font-weight:700;font-size:calc(13px*var(--fs,1));display:inline-flex;align-items:center;justify-content:center;flex:none}
 .hl-step-t{font-size:calc(14px*var(--fs,1));font-weight:600;color:var(--white)}
 .hl-step-s{font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:1px}
-.hl-flow-title{font-size:calc(12px*var(--fs,1));text-transform:uppercase;letter-spacing:.6px;color:var(--slate);margin:4px 0 8px}
-.hl-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
-.hl-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--c);background:transparent;color:var(--mist);font:inherit;font-size:calc(13px*var(--fs,1));cursor:pointer}
-.hl-chip:hover{background:rgba(255,255,255,.05)}
-.hl-chip.off{opacity:.4;border-style:dashed}
-.hl-arrow{color:var(--fog);font-size:calc(13px*var(--fs,1))}
+#hl-tabs{flex-wrap:wrap;gap:4px 20px}#hl-tabs>.hot-tab+.hot-tab::before{left:-10px}#hl-tabs .hot-tab{display:inline-flex;align-items:center}#hl-tabs .hot-tab.off{color:var(--fog);font-style:italic}#hl-tabs .hot-tab.off .hl-num{opacity:.35}
 .hl-check{display:flex!important;gap:8px;align-items:center;text-transform:none!important;letter-spacing:0!important;font-weight:600!important;font-size:calc(14px*var(--fs,1))!important;color:var(--mist)!important}
 .hl-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .hl-choice{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:calc(14px*var(--fs,1));color:var(--mist);line-height:1.35}
@@ -5169,13 +5164,26 @@ const ISSUE_CATEGORIES = [
 const ISSUE_STATUSES = ['Open','In Progress','Resolved','Monitoring'];
 const ISSUE_PRIORITIES = ['High','Medium','Low'];
 
-const STATUS_COLORS = {   // text colours: the -tx tokens pass WCAG AA on navy
-  'Open':'var(--red-tx)','In Progress':'var(--amber)',
-  'Resolved':'var(--green-tx)','Monitoring':'var(--sky-lt)'
+// ── One status palette (Dec 2026, Jeff) ──────────────────────────────────
+// Every desktop list colours a status the same way: red = late or high,
+// amber = under way or needs a look, sky = open or planned, green = done,
+// grey = cancelled, not started or not specified. Chips use the existing
+// .badge b-* classes; text-only spots use UI_TONE_TX. Client documents
+// (reports, print, portal) keep their own colours.
+const UI_TONE = {
+  'Overdue':'red','Past due':'red','High':'red',
+  'In progress':'amber','In Progress':'amber','Coming up':'amber','Due soon':'amber','Medium':'amber','Pending':'amber','On hold':'amber',
+  'Open':'sky','Planned':'sky','Active':'sky','Monitoring':'sky',
+  'Fulfilled':'green','Resolved':'green','Complete':'green','Completed':'green','Done':'green','Responded':'green',
+  'Cancelled':'grey','Not started':'grey','Not specified':'grey','Low':'grey','Closed':'grey'
 };
-const PRIORITY_COLORS = {
-  'High':'var(--red-tx)','Medium':'var(--amber)','Low':'var(--green-tx)'
-};
+const UI_TONE_CLS = {red:'b-red',amber:'b-amber',sky:'b-sky',green:'b-green',grey:'b-gray'};
+const UI_TONE_TX = {red:'var(--red-tx)',amber:'var(--amber)',sky:'var(--sky-lt)',green:'var(--green-tx)',grey:'var(--mist)'};
+function _uiTone(status){ return UI_TONE[String(status||'').trim()]||'grey'; }
+function _uiChipCls(status){ return UI_TONE_CLS[_uiTone(status)]; }
+function _uiChip(text, tone, extraCls){ return `<span class="badge ${UI_TONE_CLS[tone||_uiTone(text)]}${extraCls?' '+extraCls:''}">${escHtml(String(text||'—'))}</span>`; }
+const STATUS_COLORS = Object.fromEntries(['Open','In Progress','Resolved','Monitoring'].map(k=>[k,UI_TONE_TX[_uiTone(k)]]));
+const PRIORITY_COLORS = Object.fromEntries(['High','Medium','Low'].map(k=>[k,UI_TONE_TX[_uiTone(k)]]));
 
 function renderIssuesPanel(projectId){
   const listPane=document.getElementById('issues-list-pane');
@@ -5300,30 +5308,33 @@ async function openIssueModal(id, projectId){
   _issPick={ids:linkedIds.slice(), projectId:String(projectId), q:'', sort:'newest'};
 
   openM(id?'Edit issue':'New issue',`
-  <div class="fgrid fg2f">
+  ${_dlgTabs('iss-tabs',[
+    {k:'iss',label:'Issue',html:`
     <div class="fr" style="grid-column:1/-1"><label>Issue title *</label><input id="iss-title" value="${iss.title||''}"></div>
-  </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Category</label><select id="iss-cat-f">${ISSUE_CATEGORIES.map(c=>`<option${(iss.category||'')=== c?' selected':''}>${c}</option>`).join('')}</select></div>
-    <div class="fr"><label>Status</label><select id="iss-status-f" onchange="_issStatusResolvedSync('status')">${ISSUE_STATUSES.map(s=>`<option${(iss.status||'Open')=== s?' selected':''}>${s}</option>`).join('')}</select></div>
-  </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Priority</label><select id="iss-pri">${ISSUE_PRIORITIES.map(p=>`<option${(iss.priority||'Medium')=== p?' selected':''}>${p}</option>`).join('')}</select></div>
-    <div class="fr"><label>Assigned to</label><input id="iss-assigned" value="${escHtml(iss.assignedTo||'')}" maxlength="${ISS_ASSIGNED_MAX}" placeholder="PI contact or Project team member"></div>
-  </div>
-  <div class="fgrid fg2f">
-    <div class="fr"><label>Date raised</label><input type="date" id="iss-raised" value="${_toDateInput(iss.dateRaised)}"></div>
-    <div class="fr"><label>Date resolved</label><input type="date" id="iss-resolved" value="${_toDateInput(iss.dateResolved)}" onchange="_issStatusResolvedSync('resolved')"></div>
-  </div>
-  <div class="fr"><label>Description <span style="font-weight:400;color:var(--fog)">(what the issue is, and any notes)</span></label><textarea id="iss-desc" style="height:110px">${escHtml(_issDescWithNotes(iss))}</textarea></div>
-  <div class="fr"><label>Resolution summary</label><textarea id="iss-resolution" style="height:60px" placeholder="What was done to address this issue?">${iss.resolutionSummary||''}</textarea></div>
-  <div class="fr"><label>Logged by</label><div style="font-size:calc(14px*var(--fs,1));color:var(--white);padding:6px 0" id="iss-by-display">${iss.createdBy||getLoggedBy()||'—'}</div><input type="hidden" id="iss-by" value="${iss.createdBy||getLoggedBy()}"></div>
-  <div class="fr"><label>Linked interactions</label><div id="iss-int-picker"></div></div>
-  </div>`,
+    <div class="fgrid fg3f">
+      <div class="fr"><label>Category</label><select id="iss-cat-f">${ISSUE_CATEGORIES.map(c=>`<option${(iss.category||'')=== c?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="fr"><label>Status</label><select id="iss-status-f" onchange="_issStatusResolvedSync('status')">${ISSUE_STATUSES.map(s=>`<option${(iss.status||'Open')=== s?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fr"><label>Priority</label><select id="iss-pri">${ISSUE_PRIORITIES.map(p=>`<option${(iss.priority||'Medium')=== p?' selected':''}>${p}</option>`).join('')}</select></div>
+    </div>
+    <div class="fgrid fg2f">
+      <div class="fr"><label>Assigned to</label><input id="iss-assigned" value="${escHtml(iss.assignedTo||'')}" maxlength="${ISS_ASSIGNED_MAX}" placeholder="PI contact or Project team member"></div>
+      <div class="fr"><label>Date raised</label><input type="date" id="iss-raised" value="${_toDateInput(iss.dateRaised)}"></div>
+    </div>
+    <div class="fr"><label>Description <span style="font-weight:400;color:var(--fog)">(what the issue is, and any notes)</span></label><textarea id="iss-desc" style="height:110px">${escHtml(_issDescWithNotes(iss))}</textarea></div>
+    <div class="fr"><label>Logged by</label><div style="font-size:calc(14px*var(--fs,1));color:var(--white);padding:6px 0" id="iss-by-display">${iss.createdBy||getLoggedBy()||'—'}</div><input type="hidden" id="iss-by" value="${iss.createdBy||getLoggedBy()}"></div>`},
+    {k:'res',label:'Resolution',html:`
+    <div class="fgrid fg2f">
+      <div class="fr"><label>Date resolved</label><input type="date" id="iss-resolved" value="${_toDateInput(iss.dateResolved)}" onchange="_issStatusResolvedSync('resolved')"></div>
+    </div>
+    <div class="fr"><label>Resolution summary</label><textarea id="iss-resolution" style="height:150px" placeholder="What was done to address this issue?">${iss.resolutionSummary||''}</textarea></div>`},
+    {k:'links',label:'Linked interactions',n:linkedIds.length,html:`
+    <div class="fr"><div id="iss-int-picker"></div></div>`}])}
+`,
   `${id?`<button class="btn btn-danger btn-sm" onclick="deleteIssue('${id}','${projectId}')">Delete</button>`:''}
    <button class="btn" onclick="closeM()">Cancel</button>
    <button class="btn btn-primary" onclick="saveIssue('${projectId}')">Save issue</button>`);
   _issPickRender();
+  _dlgFit('iss-tabs');
 }
 
 // ── Linked interactions picker (Edit issue; DEV, Nov 2026, Jeff) ──────────
@@ -5411,6 +5422,7 @@ function _issPickToggle(id){
   id=String(id);
   const k=_issPick.ids.indexOf(id);
   if(k>=0) _issPick.ids.splice(k,1); else _issPick.ids.push(id);
+  _dlgSetCount('iss-tabs','links',_issPick.ids.length);
   const box=document.getElementById('iss-pick-linked-box');
   if(!box){ _issPickRender(); return; }
   const byId={}; _issPickRows().forEach(r=>byId[r.id]=r);
@@ -6127,7 +6139,7 @@ function renderStakeDetail(s,link){
     if(!attendedMeetings.length) return '';
     var rows = attendedMeetings.map(function(m){
       var proj = allProjs.find(function(p){return String(p.id)===String(m.projectId);});
-      var sc = m.status==='Completed'?'b-green':m.status==='Planned'?'b-sky':'b-gray';
+      var sc = _uiChipCls(m.status);
       return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:calc(13px*var(--fs,1))">'
         +'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="width:13px;height:13px;flex-shrink:0;color:var(--slate)"><rect x="2" y="3" width="12" height="11" rx="1"/><path d="M5 1v4M11 1v4M2 7h12"/></svg>'
         +'<span style="color:var(--fog);flex-shrink:0;width:80px">'+fmt(m.date)+'</span>'
@@ -6192,7 +6204,7 @@ function renderStakeDetail(s,link){
         <tbody>
         ${stakeMeetings.map(function(m){
           const p=eventsProjs.find(function(x){return x.id===m.projectId;});
-          const statusColor=m.status==='Completed'?'b-green':m.status==='Planned'?'b-sky':m.status==='Cancelled'?'b-red':'b-gray';
+          const statusColor=_uiChipCls(m.status);
           return '<tr>'
             +'<td class="td-mono" style="white-space:nowrap">'+fmt(m.date)+'</td>'
             +'<td><div style="font-weight:500;color:var(--white)">'+m.title+'</div>'+(m.location?'<div style="font-size:calc(12px*var(--fs,1));color:var(--fog)">'+m.location+'</div>':'')+'</td>'
@@ -6723,7 +6735,7 @@ function renderDelScope(pF){
               ${_delOpenEnded(d)?_delNoTargetHTML(''):`<div class="del-pbar" title="${isOver2?'+'+overAmt2+' over contracted':''}" style="width:50px"><div class="del-pbar-fill ${isOver2?'amber':pct2===100?'done':pct2>75?'amber':''}" style="width:${pct2}%"></div></div>
               <span style="font-size:calc(12px*var(--fs,1));color:${isOver2?'var(--amber)':'var(--slate)'}">${isOver2?rawPct2+'%':pct2+'%'}</span>`}
             </div></td>
-            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${d.status==='Complete'?'b-green':d.status==='In progress'?'b-sky':d.status==='On hold'?'b-amber':d.status==='Cancelled'?'b-red':'b-gray'}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver2?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))" title="Delivered exceeds contracted quantity">+'+overAmt2+' over</span>':''}</div></td>
+            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${_uiChipCls(d.status)}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver2?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))" title="Delivered exceeds contracted quantity">+'+overAmt2+' over</span>':''}</div></td>
             <td style="font-size:calc(13px*var(--fs,1));color:var(--slate)">${d.scopeType==='recurring'?d.freq:d.milestoneStart||'—'}</td>
             <td style="font-size:calc(13px*var(--fs,1));color:var(--slate)">${_dueHTML}</td>
             <td>${_paceHTML}</td>
@@ -7029,7 +7041,7 @@ function renderDelAll(pF){
               <button class="ictr-btn" onclick="adjDel('${d.id}',1)"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" style="width:8px;height:8px"><path d="M5 2v6M2 5h6"/></svg></button>
             </div></td>
             <td>${_delOpenEnded(d)?_delNoTargetHTML(''):`<div style="display:flex;align-items:center;gap:5px"><div class="del-pbar" style="width:60px"><div class="del-pbar-fill ${isOver?'amber':pct===100?'done':''}" style="width:${pct}%"></div></div><span style="font-size:calc(13px*var(--fs,1));color:${isOver?'var(--amber)':'inherit'}">${isOver?rawPct+'%':pct+'%'}</span></div>`}</td>
-            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${d.status==='Complete'?'b-green':d.status==='In progress'?'b-sky':d.status==='On hold'?'b-amber':d.status==='Cancelled'?'b-red':'b-gray'}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))">+'+overAmt+' over</span>':''}</div></td>
+            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${_uiChipCls(d.status)}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))">+'+overAmt+' over</span>':''}</div></td>
             <td style="font-size:calc(13px*var(--fs,1));color:var(--slate)">${d.dueDate||'—'}</td>
             <td style="white-space:nowrap"><button class="btn btn-xs" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:var(--white)" onclick="openDelModal('${d.id}')">Edit</button> <button class="btn btn-xs" style="background:rgba(220,60,60,.15);border-color:rgba(220,60,60,.4);color:#FF9B94" onclick="deleteDeliverable('${d.id}')">Delete</button></td>
           </tr>`;
@@ -7081,7 +7093,7 @@ function renderDelAll(pF){
             <td style="padding-left:20px"><div style="display:flex;align-items:center;gap:6px"><span style="color:var(--sky-lt);flex-shrink:0">${delGroupIcon(d.type)}</span><span class="badge b-dark" style="font-size:calc(12px*var(--fs,1))">${d.type}</span></div></td>
             <td><span class="badge ${d.scopeType==='recurring'?'b-sky':d.scopeType==='milestone'?'b-purple':'b-gray'}" style="font-size:calc(12px*var(--fs,1))">${d.scopeType}</span></td>
             <td>${_delOpenEnded(d)?_delNoTargetHTML((d.deliveredCount||0)+' delivered'):`<div style="display:flex;align-items:center;gap:5px"><div class="del-pbar" style="width:70px"><div class="del-pbar-fill ${isOver?'amber':pct===100?'done':''}" style="width:${pct}%"></div></div><span style="font-size:calc(13px*var(--fs,1));color:${isOver?'var(--amber)':'inherit'}">${isOver?rawPct+'%':pct+'%'}</span></div>`}</td>
-            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${d.status==='Complete'?'b-green':d.status==='In progress'?'b-sky':d.status==='On hold'?'b-amber':d.status==='Cancelled'?'b-red':'b-gray'}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))">+'+overAmt+' over</span>':''}</div></td>
+            <td><div style="display:flex;align-items:center;gap:4px"><span class="badge badge-btn ${_uiChipCls(d.status)}" style="font-size:calc(12px*var(--fs,1))">${d.status}</span>${isOver?'<span class="badge b-amber" style="font-size:calc(12px*var(--fs,1))">+'+overAmt+' over</span>':''}</div></td>
             <td style="font-size:calc(13px*var(--fs,1));color:var(--slate)">${d.dueDate||'—'}</td>
             <td style="white-space:nowrap"><button class="btn btn-xs" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:var(--white)" onclick="openDelModal('${d.id}')">Edit</button> <button class="btn btn-xs" style="background:rgba(220,60,60,.15);border-color:rgba(220,60,60,.4);color:#FF9B94" onclick="deleteDeliverable('${d.id}')">Delete</button></td>
           </tr>`;
@@ -7467,7 +7479,7 @@ function renderProjects(el){
         const intCt=ints.filter(i=>i.projectId===p.id).length;
         const openFU=ints.filter(i=>i.projectId===p.id&&i.followUp&&!i.followUpDone).length;
         const isArchived=p.status==='Complete'||p.status==='Cancelled';
-        const statusBadge=p.status==='Active'?'b-green':p.status==='On hold'?'b-amber':p.status==='Complete'?'b-sky':'b-red';
+        const statusBadge=_uiChipCls(p.status);
         const _ncl=_nepaLive(p.nepaChecklist);
         const _nTotal=_ncl.length;
         const _nDone=_ncl.filter(x=>x.checked).length;
@@ -7975,9 +7987,20 @@ function _dlgFit(id){
   const cur=panes.find(p=>p.classList.contains('on'));
   let h=0; panes.forEach(p=>{p.classList.add('on');h=Math.max(h,p.offsetHeight);p.classList.remove('on');}); if(cur) cur.classList.add('on');
   panes.forEach(p=>p.style.minHeight=h+'px');
+  // A pane taller than the screen allows (a long hotline menu) scrolls on its
+  // own; the others stay at the height that fits, so they never scroll.
+  const body=document.getElementById('m-body');
+  if(body&&body.scrollHeight>body.clientHeight+1){ h=Math.max(0,h-(body.scrollHeight-body.clientHeight)); panes.forEach(p=>p.style.minHeight=h+'px'); }
   // Required fields: check on the primary button, before the dialog's own save.
   const ftr=document.getElementById('m-ftr');
   ftr.querySelectorAll('.btn-primary').forEach(b=>b.addEventListener('click',()=>_dlgCheckRequired(id),true));
+}
+// Keep a tab's count in step with what the pane holds (e.g. + Add on the
+// Linked interactions tab).
+function _dlgSetCount(id,k,n){
+  const b=document.querySelector(`#${id} .hot-tab[data-pane="${k}"]`); if(!b) return;
+  const old=b.querySelector('.dlg-count'); if(old) old.remove();
+  if(n) b.querySelector('.dlg-dot').insertAdjacentHTML('beforebegin',_uiCount(n,'rgba(255,255,255,.16)','var(--white)','dlg-count'));
 }
 function _dlgEmptyRequired(pane){
   return [...pane.querySelectorAll('.fr')].filter(fr=>{const l=fr.querySelector(':scope>label');if(!l||!/\*\s*$/.test(l.textContent.split('(')[0].trim()))return false;
@@ -9321,24 +9344,24 @@ async function openEditIntModal(id){
   `<div class="fgrid fg2f">
     <div class="fr"><label>Project</label><select id="f-ip">${projs.map(p=>`<option value="${p.id}"${i.projectId===p.id?' selected':''}>${p.pid} — ${p.name}</option>`).join('')}</select></div>
     <div class="fr"><label>Stakeholder</label><select id="f-is"><option value=""${!i.stakeholderId?' selected':''}>— ${i.anonLabel||'Anonymous'} —</option>${stakes.map(s=>`<option value="${s.id}"${String(i.stakeholderId)===String(s.id)?' selected':''}>${dispName(s)}${(s.firstName||s.lastName)&&s.org?' — '+s.org:''}</option>`).join('')}</select></div>
-    <div class="fr"><label>Date</label><input type="date" id="f-id" value="${i.date||''}"></div>
-    <div class="fr"><label>Channel</label><select id="f-ic">${['Phone','Email','In-person','Public meeting','Public event','Mail','Social media','Media inquiry','Door-to-door','Comment card','Other'].map(c=>`<option${i.channel===c?' selected':''}>${c}</option>`).join('')}</select></div>
   </div>
   <div class="fgrid fg3f">
+    <div class="fr"><label>Date</label><input type="date" id="f-id" value="${i.date||''}"></div>
+    <div class="fr"><label>Channel</label><select id="f-ic">${['Phone','Email','In-person','Public meeting','Public event','Mail','Social media','Media inquiry','Door-to-door','Comment card','Other'].map(c=>`<option${i.channel===c?' selected':''}>${c}</option>`).join('')}</select></div>
     <div class="fr"><label>Direction</label><select id="f-idr">${['Incoming','Outgoing','In-person'].map(d=>`<option${i.direction===d?' selected':''}>${d}</option>`).join('')}</select></div>
     <div class="fr"><label>Subject</label><select id="f-isub">${INT_SUBJECTS.map(s=>`<option${(i.subject||'General')===s?' selected':''}>${s}</option>`).join('')}</select></div>
     <div class="fr"><label>Nature</label><select id="f-inat">${INT_NATURES.map(n=>`<option${(i.nature||'Inquiry')===n?' selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="fr"><label>Link to issue <span style="font-weight:400;color:var(--fog)">(optional)</span></label>
+      <select id="f-iissue">${(()=>{
+        const projIssues=(DB.get('issues')||[]).filter(x=>x.projectId===i.projectId);
+        const existingLink=(DB.get('issue_interactions')||[]).find(l=>String(l.interactionId)===String(id));
+        const linkedIssueId=existingLink?String(existingLink.issueId):'';
+        return '<option value="">— None —</option>'+projIssues.map(iss=>`<option value="${iss.id}"${String(iss.id)===linkedIssueId?' selected':''}>[${iss.status}] ${iss.title}</option>`).join('');
+      })()}</select>
+    </div>
   </div>
   <input type="hidden" id="f-il" value="${i.loggedBy||getLoggedBy()}">
   <div class="fr"><label>Summary</label><textarea id="f-isu" style="min-height:86px">${i.summary||''}</textarea></div>
-  <div class="fr"><label>Link to issue <span style="font-weight:400;color:var(--fog)">(optional)</span></label>
-    <select id="f-iissue">${(()=>{
-      const projIssues=(DB.get('issues')||[]).filter(x=>x.projectId===i.projectId);
-      const existingLink=(DB.get('issue_interactions')||[]).find(l=>String(l.interactionId)===String(id));
-      const linkedIssueId=existingLink?String(existingLink.issueId):'';
-      return '<option value="">— None —</option>'+projIssues.map(iss=>`<option value="${iss.id}"${String(iss.id)===linkedIssueId?' selected':''}>[${iss.status}] ${iss.title}</option>`).join('');
-    })()}</select>
-  </div>
   <div class="fsec">Follow-up</div>
   ${(i.relatedTo&&!i.followUp)?`<div style="font-size:calc(13px*var(--fs,1));color:var(--fog);margin:-4px 0 8px">The follow-up for this conversation lives on the original contact (listed below).</div>`:''}
   <div${(i.relatedTo&&!i.followUp)?' style="display:none"':''}>
@@ -10276,15 +10299,15 @@ function openOutreachModal(id){
   const projId=a.projectId||S.projectFilter||'';
   const projs=DB.get('projects').filter(p=>p.status==='Active'||p.status==='On hold'||String(p.id)===String(projId));
   const today=localToday();
-  const body=`
-    <div class="fsec">Link</div>
+  const nRead=id?_outReadings(id).length:0;
+  const body=_dlgTabs('out-tabs',[
+  {k:'what',label:'What was done',html:`
     <div class="fr"><label>Web address <span style="color:var(--fog);font-weight:400">— optional; paste it and press Read link to fill in what it shows</span></label>
       <div style="display:flex;gap:8px"><input id="f-out-url" value="${escHtml(a.url||'')}" placeholder="https://…" style="flex:1"
         onkeydown="if(event.key==='Enter'){event.preventDefault();outReadLink();}">
       <button class="btn" id="f-out-read" onclick="outReadLink()">Read link</button></div>
       <div id="f-out-readmsg" style="font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:6px;line-height:1.5"></div>
     </div>
-    <div class="fsec">What was done</div>
     <div class="fgrid fg2f">
       <div class="fr"><label>Date *</label><input type="date" id="f-out-date" value="${escHtml(a.actionDate||today)}" ${id?'data-touched="1"':''} oninput="this.dataset.touched='1'"></div>
       <div class="fr"><label>Type *</label><select id="f-out-type" ${id?'data-touched="1"':''} onchange="this.dataset.touched='1';_outTypeTip()">
@@ -10296,8 +10319,10 @@ function openOutreachModal(id){
       <div class="fr"><label>Project *</label><select id="f-out-proj" onchange="_outCampOpts('');_outPartyRelabel()">
         <option value="">— Select project —</option>${projs.map(p=>`<option value="${p.id}" ${String(p.id)===String(projId)?'selected':''}>${escHtml(p.name)} (${escHtml(p.pid||'')})</option>`).join('')}</select></div>
     </div>
-    <div class="fr"><label>Campaign</label><select id="f-out-camp" onchange="if(this.value==='__new')outNewCampaign()"></select></div>
-    <div class="fr"><label>Title *</label><input id="f-out-title" value="${escHtml(a.title||'')}" placeholder="Headline, subject line or the start of the post"></div>
+    <div class="fgrid fg2f">
+      <div class="fr"><label>Title *</label><input id="f-out-title" value="${escHtml(a.title||'')}" placeholder="Headline, subject line or the start of the post"></div>
+      <div class="fr"><label>Campaign</label><select id="f-out-camp" onchange="if(this.value==='__new')outNewCampaign()"></select></div>
+    </div>
     <div class="fgrid fg2f">
       <div class="fr"><label>Outlet</label><input id="f-out-outlet" value="${escHtml(a.outlet||'')}" placeholder="KSL.com, UDOT Facebook, the project newsletter…"></div>
       <div class="fr"><label>Author</label><input id="f-out-author" value="${escHtml(a.author||'')}"></div>
@@ -10306,9 +10331,12 @@ function openOutreachModal(id){
       <div class="fr"><label>How it went out</label><select id="f-out-deliv"><option value="">—</option>${(a.delivery&&OUT_DELIVERY.indexOf(a.delivery)<0?[a.delivery]:[]).concat(OUT_DELIVERY).map(d=>`<option ${a.delivery===d?'selected':''}>${escHtml(d)}</option>`).join('')}</select></div>
       <div class="fr"><label>Reached / quantity</label><input type="number" min="0" step="1" id="f-out-reach" value="${_outHas(a.reach)?escHtml(String(a.reach)):''}" placeholder="450 doors, 2,300 subscribers…"></div>
     </div>
+`},
+  {k:'desc',label:'Description &amp; note',n:['description','note'].filter(k=>String(a[k]||'').trim()).length,html:`
     <div class="fr"><label>Description</label><textarea id="f-out-desc" rows="3">${escHtml(a.description||'')}</textarea></div>
     <div class="fr"><label>Note <span style="color:var(--fog);font-weight:400">— internal</span></label><textarea id="f-out-note" rows="2">${escHtml(a.note||'')}</textarea></div>
-    <div class="fsec">Engagement</div>
+`},
+  {k:'eng',label:'Engagement',n:nRead,html:`
     <div id="f-out-readings">${_outReadingsHTML(id)}</div>
     <div style="font-size:calc(13px*var(--fs,1));color:var(--fog);margin-bottom:8px">${id?'Add a reading':'First reading'} — leave blank if there are no counts to record.</div>
     <div class="fgrid" style="grid-template-columns:1.3fr repeat(4,1fr);gap:8px">
@@ -10319,12 +10347,13 @@ function openOutreachModal(id){
       <button class="btn btn-sm" id="f-out-readcounts" onclick="outReadCounts()">Read counts from the link</button>
       <label class="btn btn-sm" style="cursor:pointer">From a screenshot…<input type="file" id="f-out-shot" accept="image/*" style="display:none" onchange="outScreenshot(this)"></label>
       <span id="f-out-rsrc" style="font-size:calc(12px*var(--fs,1));color:var(--fog)"></span>
-    </div>`;
+    </div>`}]);
   openM(id?'Outreach action':'Log outreach',body,
     `${id?`<button class="btn btn-danger" onclick="delOutreach('${escHtml(id)}')">Delete</button>`:''}
      <button class="btn" onclick="closeM()">Cancel</button>
      <button class="btn btn-primary" id="f-out-save" onclick="saveOutreach()">Save</button>`,true);
   _outCampOpts(a.campaignId||'');
+  _dlgFit('out-tabs');
 }
 
 // Read the link and fill in what it shows. Never overwrites what was typed;
@@ -10663,9 +10692,6 @@ function _hotStepHTML(key, sub, body){
     <div class="hl-step-h"><span class="hl-num">${st.n||'☎'}</span><div><div class="hl-step-t">${escHtml(st.title)}</div><div class="hl-step-s">${sub}</div></div></div>
     ${body}</section>`;
 }
-function _hotFlowStripHTML(){
-  return `<div class="hl-flow" id="hl-flow">${HOT_STEPS.map((s,i)=>`${i?'<span class="hl-arrow">→</span>':''}<button type="button" class="hl-chip" data-step="${s.key}" style="--c:${s.color}" onclick="document.getElementById('hl-step-${s.key}').scrollIntoView({behavior:'smooth',block:'start'})"><span class="hl-num">${s.n}</span>${escHtml(s.title)}</button>`).join('')}</div>`;
-}
 function _hotExtRowHTML(e){
   e=e||{};
   const custom=!!(e.ringMode||e.hoursStart);
@@ -10736,22 +10762,30 @@ function openHotlineModal(id){
     <div class="hl-note" style="margin:0 0 10px">The voicemail prompt is shared by every hotline — ${vmRec.length?'your '+vmRec.join(' and ')+' recording'+(vmRec.length>1?'s':''):'the computer voice'} (Settings → Project hotlines → Voicemail prompt).</div>
     <div class="fr"><label>Voicemails go to <span style="${lbl}">— the project’s PI Lead; if it has none (or for the general mailbox):</span></label>
       <select id="f-hl-assignee"><option value="">— Nobody: leave them unassigned —</option>${_team(true).map(t=>`<option value="${escHtml(t.initials)}"${String(t.initials).toUpperCase()===String(h.defaultAssignee||'').toUpperCase()?' selected':''}>${escHtml(t.name)} (${escHtml(t.initials)})</option>`).join('')}</select></div>`);
+  // Tabs in call order (Dec 2026, Jeff): the old flow strip became the tab
+  // strip, so a step is one click away and the window never scrolls. Every
+  // field stays in the page, so saveHotline reads them as before.
+  const tl=(k,t)=>`<span class="hl-num" style="--c:${_hotStepColor(k)};margin-right:6px">${(HOT_STEPS.find(x=>x.key===k)||{}).n}</span>${t}`;
   openM(id?'Edit hotline':'Add hotline',
   `<div class="hl-modal">
-    ${basics}
-    <div class="hl-flow-title">What happens when someone calls</div>
-    ${_hotFlowStripHTML()}
-    ${greet}${es}${route}${ring}${vm}
-    <section class="hl-step hl-hear" style="--c:#94A3B8">
-      <div class="hl-step-h"><span class="hl-num">▶</span><div><div class="hl-step-t">What callers hear</div><div class="hl-step-s">Step by step, from what is set above.</div></div></div>
+    ${_dlgTabs('hl-tabs',[
+      {k:'line',label:'Line',html:basics},
+      {k:'greet',label:tl('greet','Greeting'),html:greet},
+      {k:'es',label:tl('es','Spanish'),html:es},
+      {k:'route',label:tl('route','Projects'),html:route},
+      {k:'ring',label:tl('ring','Ringing'),html:ring},
+      {k:'vm',label:tl('vm','Voicemail'),html:vm},
+      {k:'hear',label:'▶ Preview',html:`<section class="hl-step hl-hear" style="--c:#94A3B8">
+      <div class="hl-step-h"><span class="hl-num">▶</span><div><div class="hl-step-t">What callers hear</div><div class="hl-step-s">Step by step, from what is set on the other tabs.</div></div></div>
       <div id="f-hl-preview"></div>
     </section>
-    <div class="hl-note">In Twilio, set this number's <b>A call comes in</b> webhook to <span style="font-family:var(--mono);color:var(--slate)">${escHtml(HOT_FN_URL)}/voice</span> (HTTP POST).</div>
+    <div class="hl-note">In Twilio, set this number's <b>A call comes in</b> webhook to <span style="font-family:var(--mono);color:var(--slate)">${escHtml(HOT_FN_URL)}/voice</span> (HTTP POST).</div>`}])}
   </div>`,
   `${id?`<button class="btn btn-danger" onclick="deleteHotline('${escHtml(id)}')">Delete</button>`:''}
    <button class="btn" onclick="closeM()">Cancel</button>
    <button class="btn btn-primary" onclick="saveHotline()">Save</button>`,true);
   _hotSyncVis();
+  _dlgFit('hl-tabs');
 }
 // Show what applies: Spanish fields only with Spanish on, the Spanish menu
 // recording only on a menu hotline with Spanish, and grey the flow chips for
@@ -10832,10 +10866,10 @@ function _hotPreview(){
   add('vm','Then:',escHtml('Please leave your name, your phone number and your message after the tone. You have two minutes.'));
   if(h.spanishEnabled) add('es','Press 9:',(rec?'<i>[your Spanish recording, or the text]</i> ':escHtml(_hotGreeting(h,'es'))+' ')+(menu?(mrec.es?'<i>[your Spanish menu recording]</i>':escHtml(_hotMenuText(h,ex,'es'))):''));
   out.innerHTML=lines.join('');
-  // Grey the flow chips for steps this hotline skips.
+  // Grey the tabs for steps this hotline skips.
   const skip={es:!h.spanishEnabled, route:!menu, ring:!rst.enabled};
-  document.querySelectorAll('#hl-flow .hl-chip').forEach(c=>{
-    const k=c.dataset.step; c.classList.toggle('off',!!skip[k]);
+  document.querySelectorAll('#hl-tabs .hot-tab').forEach(c=>{
+    const k=c.dataset.pane; c.classList.toggle('off',!!skip[k]);
     c.title=skip[k]?({es:'Spanish is off',route:'One project — no menu',ring:'Ringing is off'})[k]:'';
   });
 }
@@ -11718,8 +11752,8 @@ function openProjModal(id){
   const clientOpts = [...new Set(_projs.map(x=>x.client||'').filter(Boolean))].sort().map(v=>'<option value="'+v+'">').join('');
   const countyOpts = [...new Set(_projs.map(x=>x.county||'').filter(Boolean))].sort().map(v=>'<option value="'+v+'">').join('');
   openM(id?'Edit project':'New project',
-  `<div class="fsec">Project identification</div>
-  <div class="fgrid fg2f">
+  `${_dlgTabs('proj-tabs',[
+    {k:'proj',label:'Project',html:`  <div class="fgrid fg2f">
     <div class="fr"><label>Project ID * <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--fog)">(3–5 digits)</span></label><input id="f-pid" value="${p.pid||''}" placeholder="e.g. 12345" inputmode="numeric" maxlength="5" style="font-family:var(--mono);letter-spacing:.12em" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,5)"></div>
     <div class="fr"><label>Project name * <span style="font-size:calc(12px*var(--fs,1));color:var(--fog);font-weight:400">(60 chars max)</span></label><input id="f-pn" maxlength="60" value="${p.name||''}"></div>
     <div class="fr"><label>Client / agency</label><input id="f-pc2" value="${p.client||''}" list="dl-clients" autocomplete="off"><datalist id="dl-clients">${clientOpts}</datalist></div>
@@ -11730,7 +11764,9 @@ function openProjModal(id){
     <div class="fr"><label>PI Lead <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--fog)">(from Settings → PI team)</span></label><select id="f-plead">${_leadOptionsHTML(p.lead)}</select>${_leadHistoryHTML(p)}${(DB.get('projects')||[]).length&&!window._leadCols?'<div style="font-size:calc(12px*var(--fs,1));color:var(--amber,#e8a020);margin-top:4px">Not saved yet: run sql/2026-10-09_team_and_project_lead.sql in Supabase first.</div>':''}</div>
   </div>
 
-  <div class="fsec">Timeline</div>
+  <div class="fr"><label>Notes</label><textarea id="f-pno">${p.notes||''}</textarea></div>
+`},
+    {k:'time',label:'Timeline &amp; NEPA',html:`  <div class="fsec">Timeline</div>
   <div class="fgrid fg3f">
     <div class="fr"><label>Start date</label><input type="date" id="f-psd" value="${p.startDate||''}"></div>
     <div class="fr"><label>End date</label><input type="date" id="f-ped" value="${p.endDate||''}"></div>
@@ -11744,18 +11780,20 @@ function openProjModal(id){
       <div class="fr" id="nepa-stage-wrap" style="${(p.nepaClassification&&p.nepaClassification!=='N/A')?'':'display:none'}"><label>Current NEPA Stage</label><select id="f-pns">${_nepaStageOptions(p.nepaClassification,p.nepaStage).map(t=>`<option${_nepaStageValue(p.nepaClassification,p.nepaStage)===t?' selected':''}>${escHtml(t)}</option>`).join('')}</select></div>
     </div>
   </div>
-  <div class="fsec">Project website <span style="font-weight:400;font-size:calc(12px*var(--fs,1));color:var(--fog);text-transform:none;letter-spacing:0">(optional — adds "Project website updates" to the PI report)</span></div>
+`},
+    {k:'web',label:'Website',html:`  <div style="font-size:calc(13px*var(--fs,1));color:var(--fog);margin:0 0 10px">Optional — adds "Project website updates" to the PI report.</div>
   <div class="fgrid fg2f">
     <div class="fr"><label>Website address</label><input id="f-pweb" value="${escHtml(p.websiteUrl||'')}" placeholder="https://udotinput.utah.gov/…" autocomplete="off"></div>
     <div class="fr"><label>What your analytics counts</label><input id="f-pwebl" value="${escHtml(p.websiteLabel||'')}" placeholder="${WEB_DEFAULT_LABEL}" maxlength="40"></div>
   </div>
   ${(()=>{window._pwr=(p.websiteReadings||[]).slice();return '<div id="f-pweb-readings">'+_projWebReadingsHTML()+'</div>';})()}
   ${(DB.get('projects')||[]).length&&!window._webCols?'<div style="font-size:calc(12px*var(--fs,1));color:var(--amber,#e8a020);margin-top:4px">Not saved yet: run sql/2026-10-31_project_website.sql in Supabase first.</div>':''}
-  <div class="fr"><label>Notes</label><textarea id="f-pno">${p.notes||''}</textarea></div>
+`}])}
 `,
   `${id?`<button class="btn btn-danger btn-sm" onclick="delProj('${id}')">Delete</button>`:''}
   <button class="btn" onclick="closeM()">Cancel</button>
   <button class="btn btn-primary" onclick="saveProj()">Save project</button>`,true);
+  _dlgFit('proj-tabs');
 }
 // Project phase = where the project is in its life cycle. "CatEx / CE" left
 // the list (Dec 2026, Jeff): a CE is the NEPA Classification, not a phase. A
@@ -11845,16 +11883,16 @@ async function saveProj(){
   if(_nepaClass&&_nepaClass!=='N/A') _nepaChecklist=_nepaChecklist.map(x=>{ if(!x.parked) return x; const y=Object.assign({},x); delete y.parked; return y; });
   const data={id:S.editId||DB.uid(),pid:v('f-pid'),name:v('f-pn'),client:v('f-pc2'),type:v('f-pty'),county:v('f-pco'),phase:_phase,status:v('f-pst'),startDate:vDate('f-psd'),endDate:vDate('f-ped'),preconDate:vDate('f-ppd'),notes:v('f-pno'),nepaClassification:_nepaClass,nepaStage:_nepaStage,phaseHistory:_phaseHistory,nepaStageHistory:_nepaHistory,nepaChecklist:_nepaChecklist,lead:_lead,leadHistory:_leadHistory,
     websiteUrl:_webNormUrl(v('f-pweb')),websiteLabel:v('f-pwebl').trim(),websiteReadings:(window._pwr||_existing?.websiteReadings||[]).slice()};
-  if(v('f-pweb').trim()&&!data.websiteUrl){alert('The website address should look like https://example.com/project.');return}
-  if(!data.pid||!/^\d{3,5}$/.test(data.pid)){alert('Project ID must be 3 to 5 digits.');return}
+  if(v('f-pweb').trim()&&!data.websiteUrl){_dlgShow('proj-tabs','web');alert('The website address should look like https://example.com/project.');return}
+  if(!data.pid||!/^\d{3,5}$/.test(data.pid)){_dlgShow('proj-tabs','proj');alert('Project ID must be 3 to 5 digits.');return}
   if(!data.name){alert('Project name is required.');return}
-  if(!data.startDate&&!data.preconDate){alert('Please enter at least a Start date or Precon date — this is required for deliverable scheduling.');return}
-  if(!data.endDate){alert('End date is required — this is used for deliverable pace calculations.');return}
+  if(!data.startDate&&!data.preconDate){_dlgShow('proj-tabs','time');alert('Please enter at least a Start date or Precon date — this is required for deliverable scheduling.');return}
+  if(!data.endDate){_dlgShow('proj-tabs','time');alert('End date is required — this is used for deliverable pace calculations.');return}
   var _sd=data.startDate?new Date(data.startDate+'T00:00:00'):null;
   var _pd=data.preconDate?new Date(data.preconDate+'T00:00:00'):null;
   var _ed=new Date(data.endDate+'T00:00:00');
-  if(_sd&&_ed<=_sd){alert('End date must be later than Start date.');return}
-  if(_pd&&_ed<=_pd){alert('End date must be later than Precon date.');return}
+  if(_sd&&_ed<=_sd){_dlgShow('proj-tabs','time');alert('End date must be later than Start date.');return}
+  if(_pd&&_ed<=_pd){_dlgShow('proj-tabs','time');alert('End date must be later than Precon date.');return}
   const isNew=!S.editId;
   if(S.editId){const i=all.findIndex(x=>x.id===S.editId);if(i>-1)all[i]=data;}else all.push(data);
   closeM();
@@ -23866,7 +23904,7 @@ function renderMeetings(el){
       </tr></thead>
       <tbody>
       ${meetings.map(m=>{
-        const statusColor=m.status==='Completed'?'b-green':m.status==='Planned'?'b-sky':m.status==='Cancelled'?'b-red':'b-gray';
+        const statusColor=_uiChipCls(m.status);
         const mAttIds=Array.isArray(m.attendeeIds)?m.attendeeIds:[];
         const allSt=DB.getActive('stakeholders')||[];
         const namedAtt=mAttIds.map(function(id){return allSt.find(function(x){return String(x.id)===String(id);});}).filter(Boolean);
@@ -27202,7 +27240,8 @@ function openCommentModal(id){
     '<select id="f-cmtperiodid" style="display:none"></select>';
 
   openM(id?'Edit comment':'Log public comment',`
-    <div class="fsec">Comment details</div>
+    ${_dlgTabs('cmt-tabs',[
+      {k:'cmt',label:'Comment',html:`
     <div class="fr"><label>Comment text *</label>
       <textarea id="f-cmttext" rows="4" placeholder="Paste or type the comment as received…" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:10px 12px;resize:vertical;font-family:inherit;line-height:1.6">${c.summary||''}</textarea>
     </div>
@@ -27238,14 +27277,14 @@ function openCommentModal(id){
       </div>
     </div>
     ${periodDropHtml}
-    <div class="fsec">Commenter information</div>
-    <div class="fgrid fg3f">
+`},
+      {k:'who',label:'Commenter',html:`    <div class="fgrid fg3f">
       <div class="fr"><label>Name</label><input id="f-cmtname" value="${c.commenter||''}" placeholder="Full name"></div>
       <div class="fr"><label>Organization</label><input id="f-cmtorg" value="${c.affiliation||''}" placeholder="Agency, company, group…"></div>
       <div class="fr"><label>Email</label><input type="email" id="f-cmtemail" value="${c.commenterEmail||''}"></div>
     </div>
-    <div class="fsec">Response tracking</div>
-    <div class="fgrid fg2f">
+`},
+      {k:'resp',label:'Response',html:`    <div class="fgrid fg2f">
       <div class="fr"><label>Response status</label>
         <select id="f-cmtrstatus">
           ${CMT_STATUSES.map(s=>`<option value="${s}" ${(c.responseStatus||'Pending')===s?'selected':''}>${s}</option>`).join('')}
@@ -27260,8 +27299,10 @@ function openCommentModal(id){
       <textarea id="f-cmtresp" rows="3" placeholder="Enter the formal response provided to this commenter…" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:10px 12px;resize:vertical;font-family:inherit;line-height:1.6">${c.responseText||''}</textarea>
     </div>
     <div class="fr"><label>Internal notes</label><textarea id="f-cmtnotes" rows="2" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:7px;color:var(--white);font-size:calc(14px*var(--fs,1));padding:10px 12px;resize:vertical;font-family:inherit;line-height:1.6">${c.notes||''}</textarea></div>
-  `,`<button class="btn btn-ghost" onclick="closeM()">Cancel</button>
+`}])}
+  `,`<button class="btn" onclick="closeM()">Cancel</button>
      <button class="btn btn-primary" onclick="saveComment()">Save comment</button>`,true);
+  _dlgFit('cmt-tabs');
 }
 
 function saveComment(){
@@ -27275,7 +27316,7 @@ function saveComment(){
   const rawEmail=v('f-cmtemail').trim();
   const emailErr=!_emailOk(rawEmail);
   _markF('f-cmtemail',emailErr);
-  if(emailErr)return;
+  if(emailErr){_dlgShow('cmt-tabs','who');return;}
   const data={
     id:S.editId||DB.uid(),
     projectId:projId,
@@ -29161,15 +29202,13 @@ function renderCommitments(m) {
       comms.forEach(c => {
         const stake = c.stakeholderId ? allStakes.find(s=>String(s.id)===String(c.stakeholderId)) : null;
         const stakeName = stake ? (((stake.firstName||'')+' '+(stake.lastName||'')).trim()||stake.org||'') : (c.madeTo||'');
-        const statusColor = c.status==='Fulfilled'?'var(--green-tx)':c.status==='Overdue'?'var(--red-tx)':'var(--sky-lt)';
-        const statusBg = c.status==='Fulfilled'?'rgba(40,168,112,.12)':c.status==='Overdue'?'rgba(192,57,43,.12)':'rgba(90,135,198,.12)';
         const dueFmt = c.dueDate ? new Date(c.dueDate+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
         const madeFmt = c.dateMade ? new Date(c.dateMade+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
 
         html += `<div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:8px;display:flex;gap:14px;align-items:flex-start">
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-              <span style="font-size:calc(12px*var(--fs,1));padding:2px 8px;border-radius:4px;font-weight:600;background:${statusBg};color:${statusColor}">${c.status}</span>
+              ${_uiChip(c.status)}
               ${c.category?`<span style="font-size:calc(12px*var(--fs,1));color:var(--fog);background:rgba(255,255,255,.06);padding:2px 7px;border-radius:4px">${c.category}</span>`:''}
               ${c.dueDate?`<span style="font-size:calc(12px*var(--fs,1));color:${c.status==='Overdue'?'var(--red-tx)':'var(--fog)'}">Due ${dueFmt}</span>`:''}
             </div>

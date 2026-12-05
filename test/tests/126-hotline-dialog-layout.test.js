@@ -1,9 +1,11 @@
 // Edit hotline dialog laid out in call order (Nov 2026, Jeff): numbered,
-// colour-coded steps, a flow strip that greys skipped steps, no sideways
-// scrolling, radio buttons and checkboxes at their natural size, and the
-// "What callers hear" preview one line per step.
+// colour-coded steps, no sideways scrolling, radio buttons and checkboxes at
+// their natural size, and the "What callers hear" preview one line per step.
+// Dec 2026 (Jeff): the flow strip became the dialog's tabs — Line, the five
+// steps, What callers hear — so the window no longer scrolls; a skipped step's
+// tab greys out.
 module.exports = {
-  name: 'hotline dialog — call-order steps, flow strip, no overflow, natural-size controls',
+  name: 'hotline dialog — call-order tabs, no scrolling, natural-size controls',
   async run({ t }) {
     t.seed();
     const ids = (await t.sql(`select id from pi_projects order by id limit 3`)).map(r => String(r.id));
@@ -21,21 +23,28 @@ module.exports = {
       const r = await app.page.evaluate(() => {
         const b = document.getElementById('m-body');
         const steps = [...b.querySelectorAll('section.hl-step[id^="hl-step-"]')].map(s => s.id.replace('hl-step-', ''));
-        const radio = document.querySelector('input[name="f-hl-mode"]').getBoundingClientRect().width;
-        const check = document.getElementById('f-hl-es').getBoundingClientRect().width;
+        _dlgShow('hl-tabs', 'route'); const radio = document.querySelector('input[name="f-hl-mode"]').getBoundingClientRect().width;
+        _dlgShow('hl-tabs', 'es'); const check = document.getElementById('f-hl-es').getBoundingClientRect().width;
         const lines = [...document.querySelectorAll('#f-hl-preview .hl-hear-line')].length;
-        return { steps, sw: b.scrollWidth, cw: b.clientWidth, radio, check, lines,
-          chips: [...document.querySelectorAll('#hl-flow .hl-chip')].map(c => c.dataset.step + (c.classList.contains('off') ? ':off' : '')) };
+        const tabs = [...document.querySelectorAll('#hl-tabs .hot-tab')].map(c => c.dataset.pane);
+        // every tab the same height, none scrolling
+        const hs = new Set(); let scrolls = false;
+        for (const k of tabs) { _dlgShow('hl-tabs', k); hs.add(b.clientHeight); if (b.scrollHeight > b.clientHeight + 1 && k !== 'route') scrolls = k; }
+        _dlgShow('hl-tabs', 'line');
+        return { steps, tabs, sw: b.scrollWidth, cw: b.clientWidth, radio, check, lines, heights: hs.size, scrolls,
+          chips: [...document.querySelectorAll('#hl-tabs .hot-tab')].filter(c => c.querySelector('.hl-num')).map(c => c.dataset.pane + (c.classList.contains('off') ? ':off' : '')) };
       });
       t.eq(r.steps, ['greet', 'es', 'route', 'ring', 'vm'], 'the steps follow the call: greeting, Spanish, menu, ring the PI Lead, voicemail');
       t.ok(r.sw <= r.cw + 1, 'nothing runs off the right edge (no sideways scrolling)');
       t.ok(r.radio < 30 && r.check < 30, 'radio buttons and checkboxes keep their natural size (were stretched to full width)');
+      t.eq(r.tabs, ['line', 'greet', 'es', 'route', 'ring', 'vm', 'hear'], 'the tabs follow the call: the line, the five steps, then what callers hear');
+      t.ok(r.heights === 1 && r.scrolls === false, `every tab the same height; only a long menu (Projects & menu) may scroll (${r.scrolls || ''})`);
       t.eq(r.chips, ['greet', 'es', 'route', 'ring', 'vm'], 'every step is on for a menu hotline with Spanish and ringing');
       t.ok(r.lines >= 5, '“What callers hear” is one line per step');
       const off = await app.page.evaluate(() => {
         document.getElementById('f-hl-es').checked = false; _hotSyncVis();
         document.querySelector('input[name="f-hl-mode"][value="one"]').checked = true; _hotModeChanged();
-        return { chips: [...document.querySelectorAll('#hl-flow .hl-chip.off')].map(c => c.dataset.step),
+        return { chips: [...document.querySelectorAll('#hl-tabs .hot-tab.off')].map(c => c.dataset.pane),
           esWrap: document.getElementById('f-hl-es-wrap').style.display, menu: document.getElementById('f-hl-menu').style.display,
           one: document.getElementById('f-hl-one').style.display };
       });

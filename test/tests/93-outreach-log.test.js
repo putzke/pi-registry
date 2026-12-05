@@ -76,6 +76,7 @@ module.exports = {
       // ── edit: a typed reading is marked typed; a screenshot reading is marked screenshot ──
       await P.evaluate((id) => openOutreachModal(String(id)), saved.id);
       t.ok(/1,863 reactions · 29 comments/.test(await P.textContent('#f-out-readings')), 'the edit dialog lists the readings');
+      await P.click('#out-tabs .hot-tab[data-pane="eng"]'); // the counts sit on the Engagement tab
       await P.fill('#f-out-r-reactions', '2000');
       t.ok(/typed/.test(await P.textContent('#f-out-rsrc')), 'typing a count marks the reading as typed');
       await P.evaluate(() => saveOutreach());

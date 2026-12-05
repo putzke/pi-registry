@@ -2648,7 +2648,7 @@ function initDashRows(){
     }
   });
 }
-function setView(v){if(v==='tribal'){showToast('Tribal consultation module is not available yet.','info',2500);return;}if(v==='hotline'&&!HOTLINE_ON){showToast('Project hotlines are not available yet.','info',2500);return;}S.masterSearch='';S.stakeSearch='';S.masterOnly=false;S.showArchived=false;S.showDuplicates=false;S.showBulkAdd=false;S.showQuickLog=false;S.showEmailPanel=false;S.coId=null;S.archivedSearch='';S.masterType='';S.stakeType='';S.intSearch='';S.intProj='';S.intCh='';S.intFu='';S.fuSearch='';S.fuProj='';S.fuStatus='';S.bulkSelected=[];S.masterBulkSelected=[];S.groupFilter='';S.masterSort='az';S.meetSearch='';S.issViewStatus='';S.issViewCat='';S.issViewPri='';S.selIssueView=null;S.cmtSearch='';S.cmtStatus='';S.cmtPeriod='';S.cmtPeriodId='';S.cmtTab='comments';S.parcSearch='';S.parcStatus='';S.commStatus=COMM_FILTER_DEFAULT;S.commCat='';S.outSearch='';S.outType='';S.outCampaign='';
+function setView(v){if(v==='tribal'){showToast('Tribal consultation module is not available yet.','info',2500);return;}if(v==='hotline'&&!HOTLINE_ON){showToast('Project hotlines are not available yet.','info',2500);return;}S.masterSearch='';S.stakeSearch='';S.masterOnly=false;S.showArchived=false;S.showDuplicates=false;S.showBulkAdd=false;S.showQuickLog=false;S.showEmailPanel=false;S.coId=null;S.archivedSearch='';S.masterType='';S.stakeType='';S.intSearch='';S.intProj='';S.intCh='';S.intFu='';S.fuSearch='';S.fuProj='';S.fuStatus='';S.bulkSelected=[];S.masterBulkSelected=[];S.groupFilter='';S.masterSort='az';S.meetSearch='';S.issViewStatus='';S.issViewCat='';S.issViewPri='';S.selIssueView=null;S.cmtSearch='';S.cmtStatus='';S.cmtPeriod='';S.cmtPeriodId='';S.cmtTab='comments';S.parcSearch='';S.parcStatus='';S.commStatus=null;S.commCat='';S.commSearch='';S.outSearch='';S.outType='';S.outCampaign='';
   S.view=v;S.mapPicked=undefined;S.selStakeholder=null;S.selInteraction=null;
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   const navId=v==='commitments'?'nav-commitments':v==='comments'?'nav-comments':v==='tribal'?'nav-tribal':('nav-'+v);
@@ -6350,10 +6350,6 @@ function renderFollowups(el){
   ints=sortFollowups(ints,stakes_fu);
 
   const _go="renderFollowups(document.getElementById('main'))";
-  const fuCount=(n,bg,fg)=>`<span class="fu-count" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:calc(12px*var(--fs,1));font-weight:700;text-align:center;background:${n?bg:'rgba(255,255,255,.1)'};color:${n?fg:'var(--fog)'}">${n}</span>`;
-  const fuTab=(k,label,n,bg,fg,title)=>`<button type="button" role="tab" aria-selected="${statusF===k}" class="hot-tab fu-tab${statusF===k?' on':''}" data-tab="${k}" title="${title}" onclick="S.fuStatus='${k}';${_go}" style="background:none;border:0;border-bottom:3px solid ${statusF===k?'var(--sky-lt)':'transparent'};margin-bottom:-1px;padding:8px 2px 10px;font:inherit;font-size:calc(15px*var(--fs,1));font-weight:${statusF===k?700:500};color:${statusF===k?'var(--white)':'var(--slate)'};cursor:pointer">${label}${fuCount(n,bg,fg)}</button>`;
-  const fuSeg=(cur,opts)=>`<div class="hot-seg" role="group" aria-label="Show" style="display:inline-flex;border:1px solid var(--border-md);border-radius:var(--radius);overflow:hidden">${opts.map(([k,label,title],i)=>`<button type="button" aria-pressed="${cur===k}" class="hot-seg-btn fu-seg-btn${cur===k?' on':''}" data-k="${k}" title="${title}" onclick="S.fuUser='${k}';${_go}" style="border:0;${i?'border-left:1px solid var(--border-md);':''}padding:6px 12px;font:inherit;font-size:calc(13px*var(--fs,1));cursor:pointer;background:${cur===k?'var(--steel)':'transparent'};color:${cur===k?'var(--white)':'var(--mist)'};font-weight:${cur===k?600:400}">${label}</button>`).join('')}</div>`;
-  const fuLbl=t=>`<span style="font-size:calc(13px*var(--fs,1));color:var(--fog)">${t}</span>`;
   const allOut=outstanding.length;
 
   // Group by project
@@ -6377,18 +6373,18 @@ function renderFollowups(el){
     </div>
   </div>
   <div id="fu-bar" style="background:var(--navy-mid);border-bottom:1px solid var(--border);padding:8px 22px 10px;flex-shrink:0">
-    <div id="fu-tabs" role="tablist" aria-label="Follow-ups" style="display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin-bottom:10px">
-      ${fuTab('overdue','Overdue',overdueCt,'#c0392b','#fff','Past their due date and still open')}
-      ${fuTab('upcoming','Coming up',upcomingCt,'var(--amber)','var(--navy)','Open, and not yet due (or no due date)')}
-      ${fuTab('resolved','Resolved',resolvedCt,'rgba(255,255,255,.18)','var(--white)','Closed follow-ups')}
-    </div>
+    ${_uiTabs('fu-tabs',statusF,[
+      {k:'overdue',label:'Overdue',n:overdueCt,bg:UI_RED[0],fg:UI_RED[1],countCls:'fu-count',title:'Past their due date and still open'},
+      {k:'upcoming',label:'Coming up',n:upcomingCt,bg:UI_AMBER[0],fg:UI_AMBER[1],countCls:'fu-count',title:'Open, and not yet due (or no due date)'},
+      {k:'resolved',label:'Resolved',n:resolvedCt,bg:UI_GREY[0],fg:UI_GREY[1],countCls:'fu-count',title:'Closed follow-ups'}],
+      "S.fuStatus='{k}';"+_go,'fu-tab')}
     <div id="fu-filters" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      ${myLoggedBy?`${fuLbl('Show')}${fuSeg(userF,[['mine','Assigned to me · '+mineOut.length,'Assigned to you, or logged by you with no one else assigned'],['unassigned','Not assigned · '+unasOut.length,'No one picked in Assigned to — it falls to whoever logged it'],['all','Everyone · '+allOut,'Every outstanding follow-up']])}`:''}
+      ${myLoggedBy?`${_uiLbl('Show')}${_uiSeg('Show',userF,[['mine','Assigned to me · '+mineOut.length,'Assigned to you, or logged by you with no one else assigned'],['unassigned','Not assigned · '+unasOut.length,'No one picked in Assigned to — it falls to whoever logged it'],['all','Everyone · '+allOut,'Every outstanding follow-up']],"S.fuUser='{k}';"+_go,'fu-seg-btn')}`:''}
       <span id="fu-sum" style="font-size:calc(13px*var(--fs,1));color:var(--fog)" title="The sidebar badge counts your overdue and coming-up follow-ups">${openCt} outstanding${userF==='mine'?' for you':''}</span>
       <div style="flex:1"></div>
       <div class="srch" style="min-width:240px"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg>
         <input id="fu-search" aria-label="Search follow-ups" placeholder="Search action, name…" value="${escHtml(S.fuSearch||'')}" oninput="S.fuSearch=this.value;${_go}"></div>
-      ${fuLbl('Click a column heading to sort')}
+      ${_uiLbl('Click a column heading to sort')}
     </div>
   </div>
   <div class="content" style="overflow-y:auto">
@@ -26087,22 +26083,12 @@ const COMM_CATS = ['Access / Traffic','Agency Coordination','Cultural / Historic
 // the edit modal would let someone save a status the app recomputes away.
 const COMM_STATUSES = ['Open','Fulfilled'];
 
-// What a user can FILTER by, which is a different list — and conflating the two
-// is what hid the overdue commitment. The filter select was built from
-// COMM_STATUSES, so "Overdue" could not be chosen; worse, clicking the red
-// Overdue tile set the filter to a value the select had no option for, so the
-// select displayed "All statuses" while showing only overdue rows.
-//
-// 'open-overdue' is the set the nav badge counts. It is the default because the
-// badge is how you arrive here: landing on a list that doesn't add up to the
-// number you just clicked is the whole complaint.
-const COMM_FILTERS = [
-  { v:'open-overdue', l:'Open & overdue' },
-  { v:'Open',         l:'Open' },
-  { v:'Overdue',      l:'Overdue' },
-  { v:'Fulfilled',    l:'Fulfilled' },
-];
-const COMM_FILTER_DEFAULT = 'open-overdue';
+// Filtering is by TABS since Dec 2026 (renderCommitments): Overdue · Open ·
+// Fulfilled. History: the old status select was built from COMM_STATUSES, so
+// "Overdue" could not be chosen and the red tile set a value the select had no
+// option for — the select read "All statuses" while showing only overdue rows.
+// Tabs show what is selected by construction. S.commStatus null = the default
+// (Overdue if any, else Open); 'open-overdue' and '' are still accepted.
 
 // The single definition of a commitment's effective status. The nav badge, the
 // summary tiles and the filter all read it, so they cannot disagree — before
@@ -28978,6 +28964,26 @@ function _rowPrintBuild(opts){
     source:'Cirrus Cc · Right-of-Way Register'});
 }
 
+// ── Shared list-view controls (Dec 2026) ──────────────────────────────────
+// The layout staff liked on the Hotline inbox, reused: tabs for "where you
+// are" (with a count pill each) and a labelled segmented "Show" filter for
+// "what part of it". Follow-ups and Commitments use these; extra classes keep
+// each view's test hooks (fu-tab, comm-tab, …).
+function _uiCount(n,bg,fg,cls){
+  return `<span class="${cls||'ui-count'}" style="display:inline-block;min-width:20px;padding:1px 7px;margin-left:7px;border-radius:10px;font-size:calc(12px*var(--fs,1));font-weight:700;text-align:center;background:${n?bg:'rgba(255,255,255,.1)'};color:${n?fg:'var(--fog)'}">${n}</span>`;
+}
+// tabs: [{k,label,n,bg,fg,title}] ; onclick receives the key via the template "{k}"
+function _uiTabs(id,cur,tabs,onclickTpl,cls){
+  return `<div id="${id}" role="tablist" style="display:flex;gap:28px;border-bottom:1px solid var(--border-md);margin-bottom:10px">${tabs.map(t=>{const on=cur===t.k;
+    return `<button type="button" role="tab" aria-selected="${on}" class="hot-tab ${cls}${on?' on':''}" data-tab="${t.k}"${t.title?` title="${t.title}"`:''} onclick="${onclickTpl.replace(/\{k\}/g,t.k)}" style="background:none;border:0;border-bottom:3px solid ${on?'var(--sky-lt)':'transparent'};margin-bottom:-1px;padding:8px 2px 10px;font:inherit;font-size:calc(15px*var(--fs,1));font-weight:${on?700:500};color:${on?'var(--white)':'var(--slate)'};cursor:pointer">${t.label}${t.n==null?'':_uiCount(t.n,t.bg,t.fg,t.countCls)}</button>`;}).join('')}</div>`;
+}
+// segmented: [[k,label,title]]
+function _uiSeg(label,cur,opts,onclickTpl,cls){
+  return `<div class="hot-seg" role="group" aria-label="${label}" style="display:inline-flex;border:1px solid var(--border-md);border-radius:var(--radius);overflow:hidden">${opts.map(([k,l,title],i)=>`<button type="button" aria-pressed="${cur===k}" class="hot-seg-btn ${cls}${cur===k?' on':''}" data-k="${k}"${title?` title="${title}"`:''} onclick="${onclickTpl.replace(/\{k\}/g,k)}" style="border:0;${i?'border-left:1px solid var(--border-md);':''}padding:6px 12px;font:inherit;font-size:calc(13px*var(--fs,1));cursor:pointer;background:${cur===k?'var(--steel)':'transparent'};color:${cur===k?'var(--white)':'var(--mist)'};font-weight:${cur===k?600:400}">${l}</button>`).join('')}</div>`;
+}
+function _uiLbl(t){ return `<span style="font-size:calc(13px*var(--fs,1));color:var(--fog)">${t}</span>`; }
+const UI_RED=['#c0392b','#fff'], UI_AMBER=['var(--amber)','var(--navy)'], UI_SKY=['#2470C4','#fff'], UI_GREY=['rgba(255,255,255,.18)','var(--white)'];
+
 function renderCommitments(m) {
   const projF = S.projectFilter || '';
   const today = localToday();
@@ -28990,16 +28996,28 @@ function renderCommitments(m) {
   // one place that derives it.
   allComm.forEach(c => { c.status = _commStatus(c, today); });
 
-  // Filters
-  const statusF = S.commStatus === undefined ? COMM_FILTER_DEFAULT : S.commStatus;
+  // Tabs (Dec 2026, Jeff — the Hotline / Follow-ups layout): Overdue · Open ·
+  // Fulfilled. Overdue + Open is what the nav badge counts, so the two tabs
+  // add up to the number you clicked to get here. Opens on Overdue when any
+  // commitment is past due, else Open. Older values still work:
+  // 'open-overdue' (Open & overdue together, no tab lit) and '' (everything).
   const catF = S.commCat || '';
+  const search = (S.commSearch || '').toLowerCase().trim();
   const projFilter = projF;
+  const inScope = c => (!projFilter || String(c.projectId) === String(projFilter)) && (!catF || c.category === catF);
+  const scoped = allComm.filter(inScope);
+  const openCount = scoped.filter(c => c.status==='Open').length;
+  const overdueCount = scoped.filter(c => c.status==='Overdue').length;
+  const fulfilledCount = scoped.filter(c => c.status==='Fulfilled').length;
+  let statusF = S.commStatus;
+  if (statusF === undefined || statusF === null) statusF = overdueCount ? 'Overdue' : 'Open';
+  const stakeNameOf = c => { const st = c.stakeholderId ? allStakes.find(s=>String(s.id)===String(c.stakeholderId)) : null;
+    return st ? (((st.firstName||'')+' '+(st.lastName||'')).trim()||st.org||'') : (c.madeTo||''); };
 
-  let filtered = allComm.filter(c => {
-    if (projFilter && String(c.projectId) !== String(projFilter)) return false;
+  let filtered = scoped.filter(c => {
     if (statusF === 'open-overdue') { if (c.status !== 'Open' && c.status !== 'Overdue') return false; }
     else if (statusF && c.status !== statusF) return false;
-    if (catF && c.category !== catF) return false;
+    if (search && !((c.commitment||'')+' '+stakeNameOf(c)+' '+(c.madeBy||'')+' '+(c.notes||'')+' '+(c.followUpActions||'')).toLowerCase().includes(search)) return false;
     return true;
   });
   filtered.sort((a,b) => {
@@ -29010,12 +29028,9 @@ function renderCommitments(m) {
     return (a.dueDate||'9999') < (b.dueDate||'9999') ? -1 : 1;
   });
 
-  const openCount = allComm.filter(c => c.status==='Open' && (!projFilter||String(c.projectId)===String(projFilter))).length;
-  const overdueCount = allComm.filter(c => c.status==='Overdue' && (!projFilter||String(c.projectId)===String(projFilter))).length;
-  const fulfilledCount = allComm.filter(c => c.status==='Fulfilled' && (!projFilter||String(c.projectId)===String(projFilter))).length;
-
+  const _go = "renderCommitments(document.getElementById('main'))";
   // Header
-  let html = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+  let html = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
     <div>
       <div style="font-size:calc(20px*var(--fs,1));font-weight:700;color:var(--white)">Commitments</div>
       <div style="font-size:calc(13px*var(--fs,1));color:var(--slate)">Formal promises made to stakeholders — tracked through fulfillment</div>
@@ -29023,49 +29038,36 @@ function renderCommitments(m) {
     <button class="btn btn-primary" onclick="openCommModal()">+ Add commitment</button>
   </div>`;
 
-  // Summary cards. A tile is marked when the active filter INCLUDES it, so the
-  // default "Open & overdue" lights both — which is what the nav badge counts,
-  // and the point of the whole change: the list you land on has to visibly add
-  // up to the number you clicked to get here.
-  const _tileOn = s => statusF === s || (statusF === 'open-overdue' && (s === 'Open' || s === 'Overdue'));
-  const _tile = (s, bg, bd, col, n, label) => `
-    <div style="background:${bg};border:1px solid ${_tileOn(s)?col:bd};border-radius:10px;padding:14px 16px;cursor:pointer;${_tileOn(s)?'box-shadow:0 0 0 1px '+col+' inset;':''}"
-         title="Show only ${label.toLowerCase()} commitments"
-         onclick="S.commStatus='${s}';renderCommitments(document.getElementById('main'))">
-      <div style="font-size:calc(28px*var(--fs,1));font-weight:700;color:${col}">${n}</div>
-      <div style="font-size:calc(12px*var(--fs,1));color:var(--fog);margin-top:2px">${label}${_tileOn(s)?' ·  showing':''}</div>
-    </div>`;
-  html += `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
-    ${_tile('Open','rgba(255,255,255,.04)','var(--border)','var(--sky-lt)',openCount,'Open')}
-    ${_tile('Overdue','rgba(192,57,43,.1)','rgba(192,57,43,.3)','var(--red-tx)',overdueCount,'Overdue')}
-    ${_tile('Fulfilled','rgba(40,168,112,.08)','rgba(40,168,112,.25)','var(--green)',fulfilledCount,'Fulfilled')}
-  </div>`;
+  html += _uiTabs('comm-tabs', statusF, [
+    {k:'Overdue',  label:'Overdue',  n:overdueCount,  bg:UI_RED[0],  fg:UI_RED[1],  countCls:'comm-count', title:'Past the due date and not yet fulfilled'},
+    {k:'Open',     label:'Open',     n:openCount,     bg:UI_SKY[0],  fg:UI_SKY[1],  countCls:'comm-count', title:'Not yet fulfilled, and not yet due (or no due date)'},
+    {k:'Fulfilled',label:'Fulfilled',n:fulfilledCount,bg:UI_GREY[0], fg:UI_GREY[1], countCls:'comm-count', title:'Kept — fulfilled commitments'}],
+    "S.commStatus='{k}';"+_go, 'comm-tab');
 
-  // Filter bar. The project select writes S.projectFilter — the same state the
-  // Projects view and the other list views set — so scoping is consistent
-  // wherever you change it. Without it, the only way to reach this view scoped
-  // to a project was to select the project elsewhere first and navigate in.
+  // Filter row. The project select writes S.projectFilter — the same state the
+  // other list views set — so scoping is consistent wherever you change it.
   const _commSel='font-size:calc(13px*var(--fs,1));padding:6px 10px;background:var(--navy-mid);border:1px solid var(--border);border-radius:6px;color:var(--white)';
-  html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center">
-    <select style="${_commSel}" onchange="S.projectFilter=this.value;renderCommitments(document.getElementById('main'))">
+  html += `<div id="comm-filters" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center">
+    ${_uiLbl('Project')}<select id="comm-proj" aria-label="Project" style="${_commSel};max-width:280px" onchange="S.projectFilter=this.value;${_go}">
       <option value="" ${!projF?'selected':''}>All projects</option>
       ${allProjs.map(p=>`<option value="${p.id}" ${String(projF)===String(p.id)?'selected':''}>${escHtml(p.pid||'')} — ${escHtml(p.name||'')}</option>`).join('')}
     </select>
-    <select style="font-size:calc(13px*var(--fs,1));padding:6px 10px;background:var(--navy-mid);border:1px solid var(--border);border-radius:6px;color:var(--white)" onchange="S.commStatus=this.value;renderCommitments(document.getElementById('main'))">
-      <option value="" ${!statusF?'selected':''}>All statuses</option>
-      ${COMM_FILTERS.map(f=>`<option value="${f.v}" ${statusF===f.v?'selected':''}>${f.l}</option>`).join('')}
-    </select>
-    <select style="font-size:calc(13px*var(--fs,1));padding:6px 10px;background:var(--navy-mid);border:1px solid var(--border);border-radius:6px;color:var(--white)" onchange="S.commCat=this.value;renderCommitments(document.getElementById('main'))">
+    ${_uiLbl('Category')}<select id="comm-cat" aria-label="Category" style="${_commSel}" onchange="S.commCat=this.value;${_go}">
       <option value="" ${!catF?'selected':''}>All categories</option>
       ${COMM_CATS.map(c=>`<option value="${c}" ${catF===c?'selected':''}>${c}</option>`).join('')}
     </select>
-    ${statusF!==COMM_FILTER_DEFAULT||catF?`<button class="btn btn-ghost btn-sm" onclick="S.commStatus=COMM_FILTER_DEFAULT;S.commCat='';renderCommitments(document.getElementById('main'))">Reset filters</button>`:''}
-    <span style="margin-left:auto;font-size:calc(13px*var(--fs,1));color:var(--fog)">${filtered.length} commitment${filtered.length!==1?'s':''}</span>
+    <div class="srch" style="min-width:220px;flex:1;max-width:300px"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg>
+      <input id="comm-search" aria-label="Search commitments" placeholder="Search commitment, name…" value="${escHtml(S.commSearch||'')}" oninput="S.commSearch=this.value;${_go};const x=document.getElementById('comm-search');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);}"></div>
+    ${catF||search?`<button class="btn btn-ghost btn-sm" onclick="S.commCat='';S.commSearch='';${_go}">Clear</button>`:''}
+    <span id="comm-shown" style="margin-left:auto;font-size:calc(13px*var(--fs,1));color:var(--fog)">${filtered.length} commitment${filtered.length!==1?'s':''}</span>
   </div>`;
 
   if (filtered.length === 0) {
     html += `<div style="text-align:center;padding:60px 20px;color:var(--fog);font-size:calc(14px*var(--fs,1))">
-      ${allComm.length===0?'No commitments logged yet. Add your first commitment using the button above.':'No commitments match the current filters.'}
+      ${allComm.length===0?'No commitments logged yet. Add your first commitment using the button above.'
+        :search||catF?'No commitments match your search or category.'
+        :statusF==='Overdue'?'Nothing overdue — every commitment is on time.'+(openCount?` <a href="#" style="color:var(--sky-lt)" onclick="S.commStatus='Open';${_go};return false">${openCount} open — show ${openCount===1?'it':'them'}</a>`:'')
+        :statusF==='Open'?'No open commitments.':statusF==='Fulfilled'?'No fulfilled commitments yet.':'No commitments match the current filters.'}
     </div>`;
   } else {
     // Group by project

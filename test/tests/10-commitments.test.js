@@ -6,7 +6,7 @@
 // was to select that project somewhere else and navigate in — and once there,
 // no way back to all projects without leaving the view.
 module.exports = {
-  name: 'commitments — project selector scopes the view',
+  name: 'commitments — project selector scopes the view; Overdue · Open · Fulfilled tabs',
   async run({ t }) {
     t.seed();
     const app = await t.open('index.html', { email: 'putzke@demo.test' });
@@ -24,7 +24,7 @@ module.exports = {
       // to All statuses first — these checks are about the PROJECT selector.
       await app.page.evaluate(() => {
         S.projectFilter = null; setView('commitments');
-        S.commStatus = ''; renderCommitments(document.getElementById('main'));
+        S.commStatus = ''; renderCommitments(document.getElementById('main'));   // '' = everything
       });
       await app.page.waitForTimeout(200);
 
@@ -32,7 +32,7 @@ module.exports = {
         const s = [...document.querySelectorAll('#main select')]
           .find(x => /All projects/.test(x.innerHTML));
         return s ? { opts: s.options.length, value: s.value,
-                     count: (document.querySelector('#main [style*="margin-left:auto"]') || {}).textContent || '' }
+                     count: (document.getElementById('comm-shown') || {}).textContent || '' }
                  : null;
       });
 
@@ -84,15 +84,16 @@ module.exports = {
       t.gt(stored.overdue, 0, 'seed has at least one overdue commitment');
       const open = stored.open_stored - stored.overdue;   // Open but not yet past due
 
+      // Tabs since Dec 2026 (Jeff): Overdue · Open · Fulfilled. The status
+      // select is gone — a tab always shows what is selected, which is the
+      // bug the select had (it read "All statuses" while showing overdue).
       const view = () => app.page.evaluate(() => {
-        const s = [...document.querySelectorAll('#main select')]
-          .find(x => /All statuses/.test(x.innerHTML));
         const txt = document.getElementById('main').textContent;
         return {
-          value: s ? s.value : null,
-          options: s ? [...s.options].map(o => o.value) : [],
-          labels: s ? [...s.options].map(o => o.text) : [],
-          shown: (/(\d+) commitments?/.exec(txt) || [])[1],
+          tabs: [...document.querySelectorAll('#comm-tabs .comm-tab')].map(b => ({ k: b.dataset.tab, on: b.classList.contains('on'), n: Number(b.querySelector('.comm-count').textContent) })),
+          statusSelect: [...document.querySelectorAll('#main select')].some(x => /All statuses/.test(x.innerHTML)),
+          oldTiles: !!document.querySelector('#main [title^="Show only"]'),
+          shown: (/(\d+) commitments?/.exec(document.getElementById('comm-shown').textContent) || [])[1],
           badge: (document.getElementById('nb-comm') || {}).textContent,
           rowsOverdue: (txt.match(/Overdue/g) || []).length,
         };
@@ -102,38 +103,33 @@ module.exports = {
       await app.page.evaluate(() => { S.projectFilter = null; setView('commitments'); });
       await app.page.waitForTimeout(200);
       let s = await view();
-      t.eq(s.value, 'open-overdue', 'the view opens on "Open & overdue"');
-      t.ok(s.options.includes('Overdue'), 'Overdue is now a selectable option');
-      t.ok(s.labels.some(l => /open & overdue/i.test(l)), 'so is the combined choice');
-      t.eq(s.shown, String(open + stored.overdue),
-           'the default list is exactly what the nav badge counts');
-      t.eq(s.badge, String(open + stored.overdue),
-           'and the badge agrees with it');
+      t.eq(s.tabs.map(x => x.k), ['Overdue', 'Open', 'Fulfilled'], 'three tabs, in order');
+      t.ok(!s.statusSelect && !s.oldTiles, 'the status select and the count tiles are gone');
+      t.ok(s.tabs[0].on, 'with something past due it opens on Overdue');
+      t.eq(s.tabs[0].n, stored.overdue, 'Overdue counts the past-due commitments');
+      t.eq(s.tabs[1].n, open, 'Open counts the rest of the unfulfilled');
+      t.eq(s.tabs[2].n, stored.fulfilled, 'Fulfilled counts the fulfilled');
+      t.eq(String(s.tabs[0].n + s.tabs[1].n), s.badge, 'Overdue + Open = the nav badge');
+      t.eq(s.shown, String(stored.overdue), 'the list on arrival is the overdue ones');
       t.gt(s.rowsOverdue, 0, 'the overdue commitment is visible on arrival');
 
-      // Each narrower choice still works, and the select stops lying about it.
-      for (const [val, want] of [['Open', open], ['Overdue', stored.overdue],
-                                 ['Fulfilled', stored.fulfilled]]) {
-        await app.page.evaluate(v => {
-          const el = [...document.querySelectorAll('#main select')]
-            .find(x => /All statuses/.test(x.innerHTML));
-          el.value = v; el.dispatchEvent(new Event('change'));
-        }, val);
+      for (const [val, want] of [['Open', open], ['Fulfilled', stored.fulfilled], ['Overdue', stored.overdue]]) {
+        await app.page.evaluate(v => document.querySelector(`#comm-tabs .comm-tab[data-tab="${v}"]`).click(), val);
         await app.page.waitForTimeout(150);
         s = await view();
-        t.eq(s.shown, String(want), `filtering to ${val} shows ${want}`);
-        t.eq(s.value, val, `and the select still reads "${val}" after re-render`);
+        t.eq(s.shown, String(want), `the ${val} tab shows ${want}`);
+        t.ok(s.tabs.find(x => x.k === val).on, `and its tab is lit`);
       }
+      // The older combined value still works for code that sets it.
+      await app.page.evaluate(() => { S.commStatus = 'open-overdue'; renderCommitments(document.getElementById('main')); });
+      t.eq((await view()).shown, String(open + stored.overdue), '"open-overdue" still lists what the badge counts');
 
-      // Clicking the red tile is the other way in, and it used to leave the
-      // select displaying "All statuses" while showing only overdue rows.
-      await app.page.evaluate(() => {
-        S.commStatus = 'Overdue'; renderCommitments(document.getElementById('main'));
-      });
-      await app.page.waitForTimeout(150);
-      s = await view();
-      t.eq(s.value, 'Overdue', 'the tile shortcut is reflected in the select');
-      t.eq(s.shown, String(stored.overdue), 'and shows the overdue commitments');
+      // Search narrows within the tab.
+      const one = (await t.sql(`select commitment from pi_commitments where status='Open' and due_date < current_date limit 1`))[0].commitment;
+      await app.page.evaluate(w => { S.commStatus = 'Overdue'; S.commSearch = w; renderCommitments(document.getElementById('main')); }, one.slice(0, 25));
+      t.ok(Number((await view()).shown) >= 1, 'search finds the overdue commitment by its text');
+      await app.page.evaluate(() => { S.commSearch = 'zzzz-no-such'; renderCommitments(document.getElementById('main')); });
+      t.eq((await view()).shown, '0', 'and a search with no match shows none');
 
       t.eq(app.errors, [], 'no page errors during the run');
     } finally {

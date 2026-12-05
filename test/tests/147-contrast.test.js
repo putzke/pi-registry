@@ -21,6 +21,10 @@ const AXE = path.join(__dirname, '..', 'node_modules', 'axe-core', 'axe.min.js')
 async function audit(page, label) {
   await page.addScriptTag({ path: AXE }).catch(() => {});
   const res = await page.evaluate(async () => {
+    // A toast that is fading out (showToast sets opacity 0, then removes it
+    // 400ms later) blends into the page mid-fade; it is leaving, not being
+    // read. One still fully shown is audited like anything else.
+    document.querySelectorAll('[role="status"]').forEach(t => { if (t.style.opacity === '0') t.remove(); });
     const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
     const out = [];
     for (const v of r.violations) for (const n of v.nodes) {

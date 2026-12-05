@@ -28,6 +28,7 @@ module.exports = {
         S.projectFilter = A;
         const out = {};
         await openIssueModal(id, A);
+        _dlgShow('iss-tabs', 'links'); // the picker sits on the Linked interactions tab
         out.noOldSelect = !document.getElementById('iss-int-links') && !document.getElementById('iss-notes') && !/Ctrl\/Cmd/.test(document.getElementById('modal-ov').textContent);
         out.desc = document.getElementById('iss-desc').value;
         const ids = sel => [...document.querySelectorAll(sel + ' .iss-pick-row')].map(e => e.dataset.id);
